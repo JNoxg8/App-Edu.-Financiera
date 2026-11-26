@@ -80,6 +80,19 @@
             <artifactId>quarkus-jdbc-postgresql</artifactId>
         </dependency>
 
+        <!-- Migraciones de esquema versionadas (src/main/resources/db/migration).
+             Hibernate solo valida que el esquema coincida con las entidades. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-flyway</artifactId>
+        </dependency>
+
+        <!-- Desde Flyway 10 el soporte de cada base va en un modulo aparte -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+
         <!-- Driver de H2 en memoria: SOLO se usa en el perfil %test.
              Permite ejecutar los tests sin tocar la base de datos real
              y sin necesidad de Docker. -->

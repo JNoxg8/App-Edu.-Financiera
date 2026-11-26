@@ -90,11 +90,25 @@ class DeudaServicioTest {
     @Test
     @DisplayName("Registrar abono valida y persiste")
     void registrarAbono() {
+        Mockito.when(repositorio.buscarPorIdParaActualizar(1L)).thenReturn(Optional.of(deudaPrueba));
         Mockito.when(repositorio.buscarPorId(1L)).thenReturn(Optional.of(deudaPrueba));
 
         servicio.registrarAbono(1L, new BigDecimal("250000"), LocalDate.now());
 
+        // El saldo se valida sobre la lectura bloqueada, no sobre una normal
+        verify(repositorio, times(1)).buscarPorIdParaActualizar(1L);
         verify(repositorio, times(1)).agregarAbono(anyLong(), any(Abono.class));
+    }
+
+    @Test
+    @DisplayName("Abonar a una deuda de otro usuario responde 404 y no guarda nada")
+    void abonarDeudaAjena() {
+        Mockito.when(repositorio.buscarPorIdParaActualizar(1L)).thenReturn(Optional.of(deudaPrueba));
+
+        assertThrows(RecursoNoEncontradoException.class,
+                () -> servicio.abonar(2L, 1L, new BigDecimal("1000"), LocalDate.now()));
+
+        verify(repositorio, times(0)).agregarAbono(anyLong(), any(Abono.class));
     }
 
     @Test

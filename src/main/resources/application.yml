@@ -36,15 +36,26 @@ quarkus:
       url: ${DB_URL}
       max-size: 16
 
+  # ---------------- Migraciones (Flyway) ----------------
+  # El esquema lo crean y modifican los scripts de db/migration, en orden
+  # (V1__..., V2__...), y queda registrado en la tabla flyway_schema_history.
+  # Un cambio en una entidad necesita su script V<n>__descripcion.sql.
+  flyway:
+    migrate-at-start: true
+    # Una base que ya tenia tablas (creadas antes con Hibernate "update",
+    # como la de Render) se marca como version 1 sin ejecutar V1.
+    baseline-on-migrate: true
+    baseline-version: 1
+
   # ---------------- Hibernate ----------------
   hibernate-orm:
     schema-management:
-      # update: crea las tablas y columnas que falten SIN borrar datos.
-      # Es el valor por defecto a proposito: si un .env local apuntara por
-      # error a la base de Render, drop-and-create borraria los datos reales.
-      # Para empezar con la base vacia en local: DB_ESQUEMA=drop-and-create.
-      # (Las pruebas, perfil %test, siempre usan drop-and-create sobre H2.)
-      strategy: ${DB_ESQUEMA:update}
+      # validate: Hibernate NO modifica el esquema; al arrancar comprueba
+      # que las tablas y columnas coincidan con las entidades y, si falta
+      # algo (p. ej. un script de migracion olvidado), la app no arranca.
+      # Con "update" ese error pasaba en silencio y aparecia como 500.
+      # DB_ESQUEMA permite usar "none" como salida de emergencia.
+      strategy: ${DB_ESQUEMA:validate}
     log:
       sql: true
       format-sql: true
@@ -75,6 +86,14 @@ quarkus:
     info-description: Backend en Quarkus de la app Zenfi (Flutter)
     info-contact-name: Equipo Zenfi - Universidad Central
 
+# ---------------- Datos creados antes de las cuentas ----------------
+# Correo de la cuenta que recibe los datos del antiguo usuario fijo 1 y los
+# que no tenian dueno (ver MigracionDatosSinUsuario). Opcional: si no se
+# define, esos datos quedan sin dueno y nadie los ve.
+zenfi:
+  datos-heredados:
+    correo: ${ZENFI_DATOS_HEREDADOS_CORREO:}
+
 # ============================================================
 #  Perfil %dev (quarkus:dev)
 # ============================================================
@@ -100,9 +119,12 @@ quarkus:
       password: zenfi_test
       jdbc:
         url: jdbc:h2:mem:zenfi_test;DB_CLOSE_DELAY=-1
+    # Tambien en las pruebas el esquema sale de las migraciones de Flyway
+    # y Hibernate solo valida: si una entidad cambia sin su script V<n>,
+    # las pruebas fallan al arrancar en lugar de pasar en verde.
     hibernate-orm:
       schema-management:
-        strategy: drop-and-create
+        strategy: validate
       log:
         sql: false
     log:

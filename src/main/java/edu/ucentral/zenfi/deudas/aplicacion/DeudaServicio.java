@@ -49,11 +49,16 @@ public class DeudaServicio {
         return repositorio.crear(deuda);
     }
 
-    /** RQ-22: modificar una deuda registrada. */
+    /**
+     * RQ-22: modificar una deuda registrada. Validar y guardar ocurre en una
+     * sola transaccion, con la fila bloqueada: si no, otra peticion podria
+     * cambiar la deuda entre la validacion y el guardado.
+     */
+    @Transactional
     public Deuda actualizar(Long id, String acreedor, BigDecimal tasa,
                             int numeroCuotas, LocalDate fechaVencimiento) {
 
-        Deuda deuda = obtener(id);   // lanza 404 si no existe
+        Deuda deuda = obtenerBloqueando(id);   // lanza 404 si no existe
 
         // El dominio valida la coherencia antes de aplicar los cambios
         deuda.actualizarDatos(acreedor, tasa, numeroCuotas, fechaVencimiento);
@@ -86,25 +91,46 @@ public class DeudaServicio {
         return deuda;
     }
 
+    /**
+     * Busca la deuda bloqueando su fila hasta el fin de la transaccion.
+     * Las operaciones que leen y luego modifican (abonar, actualizar) la
+     * usan: dos peticiones simultaneas sobre la misma deuda se ejecutan una
+     * despues de la otra y la segunda ve el saldo que dejo la primera.
+     */
+    private Deuda obtenerBloqueando(Long id) {
+        return repositorio.buscarPorIdParaActualizar(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe la deuda con id " + id));
+    }
+
+    private Deuda obtenerBloqueando(Long usuarioId, Long id) {
+        Deuda deuda = obtenerBloqueando(id);
+        if (!usuarioId.equals(deuda.getUsuarioId())) {
+            throw new RecursoNoEncontradoException("No existe la deuda con id " + id);
+        }
+        return deuda;
+    }
+
     // ------------------------------------------------------------------
     // Operaciones que llegan por la API: primero se comprueba el dueno
     // ------------------------------------------------------------------
 
+    @Transactional
     public Deuda actualizar(Long usuarioId, Long id, String acreedor, BigDecimal tasa,
                             int numeroCuotas, LocalDate fechaVencimiento) {
-        obtener(usuarioId, id);
+        obtenerBloqueando(usuarioId, id);
         return actualizar(id, acreedor, tasa, numeroCuotas, fechaVencimiento);
     }
 
     @Transactional
     public Deuda registrarAbono(Long usuarioId, Long deudaId, BigDecimal monto, LocalDate fecha) {
-        obtener(usuarioId, deudaId);
-        return registrarAbono(deudaId, monto, fecha);
+        abonar(usuarioId, deudaId, monto, fecha);
+        return obtener(deudaId);
     }
 
     @Transactional
     public Deuda eliminarAbono(Long usuarioId, Long deudaId, Long abonoId) {
-        obtener(usuarioId, deudaId);
+        obtenerBloqueando(usuarioId, deudaId);
         return eliminarAbono(deudaId, abonoId);
     }
 
@@ -130,8 +156,20 @@ public class DeudaServicio {
      */
     @Transactional
     public Abono abonar(Long deudaId, BigDecimal monto, LocalDate fecha) {
-        Deuda deuda = obtener(deudaId);
+        return abonar(obtenerBloqueando(deudaId), monto, fecha);
+    }
 
+    /**
+     * Abono de una deuda del usuario: comprueba el dueno sobre la misma
+     * lectura bloqueada. Lo usa movimientos (PagoDeudaAdaptador).
+     */
+    @Transactional
+    public Abono abonar(Long usuarioId, Long deudaId, BigDecimal monto, LocalDate fecha) {
+        return abonar(obtenerBloqueando(usuarioId, deudaId), monto, fecha);
+    }
+
+    private Abono abonar(Deuda deuda, BigDecimal monto, LocalDate fecha) {
+        Long deudaId = deuda.getId();
         Abono abono = new Abono(null, monto, fecha != null ? fecha : LocalDate.now());
 
         // El dominio valida: monto positivo, no exceder el saldo, deuda no pagada
@@ -147,7 +185,7 @@ public class DeudaServicio {
     /** Elimina un abono: el saldo pendiente vuelve a subir en ese valor. */
     @Transactional
     public Deuda eliminarAbono(Long deudaId, Long abonoId) {
-        Deuda deuda = obtener(deudaId);
+        Deuda deuda = obtenerBloqueando(deudaId);
 
         deuda.quitarAbono(abonoId);   // lanza 404 si el abono no es de esta deuda
 

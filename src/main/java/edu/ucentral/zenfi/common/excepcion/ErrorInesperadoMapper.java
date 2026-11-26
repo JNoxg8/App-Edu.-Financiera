@@ -43,8 +43,12 @@ public class ErrorInesperadoMapper implements ExceptionMapper<Throwable> {
     }
 
     static Response responder(Throwable ex, String path) {
-        if (esRestriccionUnica(ex)) {
-            Log.warnf("Restriccion de la base violada en %s: %s", path, ex.getMessage());
+        ConstraintViolationException violacion = restriccionUnica(ex);
+        if (violacion != null) {
+            // Solo el nombre de la restriccion: el mensaje completo de la
+            // base incluye el valor duplicado (p. ej. el correo del usuario),
+            // y ese dato personal no debe quedar en los archivos de log.
+            Log.warnf("Restriccion unica violada en %s: %s", path, violacion.getConstraintName());
             ResponseApiError error = ResponseApiError.builder()
                     .mensaje(MENSAJE_DUPLICADO)
                     .codigo("NEG-409")
@@ -58,21 +62,26 @@ public class ErrorInesperadoMapper implements ExceptionMapper<Throwable> {
     }
 
     static Response respuesta500(Throwable ex, String path) {
+        return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                .entity(cuerpoInterno(ex, path, 500))
+                .build();
+    }
+
+    /**
+     * Cuerpo de un error 5xx: mensaje generico con una referencia para el
+     * cliente, y la excepcion completa (con su causa) solo en el log.
+     * Recibe el status para que un 503 o 502 del framework no se vuelva 500.
+     */
+    static ResponseApi cuerpoInterno(Throwable ex, String path, int status) {
         String referencia = UUID.randomUUID().toString().substring(0, 8);
-        if (ex != null) {
-            Log.errorf(ex, "Error inesperado [%s] en %s", referencia, path);
-        } else {
-            Log.errorf("Error interno [%s] en %s", referencia, path);
-        }
+        Log.errorf(ex, "Error inesperado [%s] (HTTP %d) en %s", referencia, status, path);
         String mensaje = "Ocurrio un error inesperado. Referencia: " + referencia;
         ResponseApiError error = ResponseApiError.builder()
                 .mensaje(mensaje)
-                .codigo("ERR-500")
+                .codigo("ERR-" + status)
                 .detalles(List.of())
                 .build();
-        return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                .entity(ResponseApi.deError(500, "Error interno", mensaje, path, error))
-                .build();
+        return ResponseApi.deError(status, "Error interno", mensaje, path, error);
     }
 
     /**
@@ -84,15 +93,15 @@ public class ErrorInesperadoMapper implements ExceptionMapper<Throwable> {
      * Una llave foranea o un NOT NULL violados son un error del programa,
      * no del usuario, y siguen saliendo como 500.
      */
-    static boolean esRestriccionUnica(Throwable ex) {
+    static ConstraintViolationException restriccionUnica(Throwable ex) {
         Throwable actual = ex;
         for (int i = 0; actual != null && i < 20; i++, actual = actual.getCause()) {
             if (actual instanceof ConstraintViolationException violacion
                     && (violacion.getKind() == ConstraintViolationException.ConstraintKind.UNIQUE
                         || SQLSTATE_UNICA.equals(violacion.getSQLState()))) {
-                return true;
+                return violacion;
             }
         }
-        return false;
+        return null;
     }
 }

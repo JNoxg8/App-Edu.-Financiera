@@ -8,6 +8,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,7 +46,45 @@ class ErroresGlobalesTest {
                 .then().statusCode(405)
                 .body("success", is(false))
                 .body("status", is(405))
-                .body("error.codigo", is("HTTP-405"));
+                .body("error.codigo", is("HTTP-405"))
+                .body("codigo", is("Metodo no permitido"));
+    }
+
+    @Test
+    @DisplayName("Ruta inexistente: 404 con titulo 'Recurso no encontrado', no 'Peticion invalida'")
+    void rutaInexistente() {
+        given().when().get("/deudas/1/no-existe")
+                .then().statusCode(404)
+                .body("codigo", is("Recurso no encontrado"))
+                .body("error.codigo", is("HTTP-404"));
+    }
+
+    @Test
+    @DisplayName("Error HTTP del framework: conserva el status y los encabezados originales")
+    void conservaStatusYEncabezados() {
+        WebApplicationException noDisponible = new WebApplicationException(
+                Response.status(503).header("Retry-After", "120").build());
+
+        Response respuesta = ErrorHttpMapper.responder(noDisponible, "/deudas");
+
+        ResponseApi cuerpo = (ResponseApi) respuesta.getEntity();
+        assertEquals(503, respuesta.getStatus());
+        assertEquals("120", respuesta.getHeaderString("Retry-After"));
+        assertEquals("ERR-503", cuerpo.getError().getCodigo());
+        assertTrue(cuerpo.getMensaje().startsWith("Ocurrio un error inesperado. Referencia: "));
+    }
+
+    @Test
+    @DisplayName("401 del framework: conserva WWW-Authenticate y usa el titulo 'No autenticado'")
+    void noAutenticadoConservaEncabezado() {
+        WebApplicationException sinSesion = new WebApplicationException(
+                Response.status(401).header("WWW-Authenticate", "Bearer").build());
+
+        Response respuesta = ErrorHttpMapper.responder(sinSesion, "/panel");
+
+        assertEquals(401, respuesta.getStatus());
+        assertEquals("Bearer", respuesta.getHeaderString("WWW-Authenticate"));
+        assertEquals("No autenticado", ((ResponseApi) respuesta.getEntity()).getCodigo());
     }
 
     @Test

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../comun/moneda.dart';
 import '../modelo/deuda.dart';
 import '../servicio/deuda_servicio.dart';
 import '../../comun/tema.dart';
@@ -55,7 +56,13 @@ class _FormularioDeudaPantallaState extends State<FormularioDeudaPantalla> {
     super.dispose();
   }
 
+  /// Para la tasa de interes: no es un monto, asi que "24.5" y "24,5" son
+  /// ambos 24,5 % (no hay separador de miles).
   double? _aDouble(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
+
+  /// Para el monto: las deudas se muestran en pesos, donde el punto separa
+  /// miles ("1.500.000").
+  double? _aMonto(String s) => Moneda.cop.interpretar(s);
 
   Future<void> _elegirFecha() async {
     final hoy = DateTime.now();
@@ -101,7 +108,7 @@ class _FormularioDeudaPantallaState extends State<FormularioDeudaPantalla> {
       } else {
         await _servicio.crear(
           acreedor: _acreedor.text.trim(),
-          montoTotal: _aDouble(_monto.text)!,
+          montoTotal: _aMonto(_monto.text)!,
           tasaInteresAnual: _aDouble(_tasa.text)!,
           numeroCuotas: int.parse(_cuotas.text.trim()),
           fechaVencimiento: _vencimiento!,
@@ -178,7 +185,7 @@ class _FormularioDeudaPantallaState extends State<FormularioDeudaPantalla> {
               ),
               validator: (v) {
                 if (widget.esEdicion) return null;
-                final n = _aDouble(v ?? '');
+                final n = _aMonto(v ?? '');
                 if (n == null) return 'Ingresa un numero valido';
                 if (n <= 0) return 'El monto debe ser mayor a cero';
                 return null;

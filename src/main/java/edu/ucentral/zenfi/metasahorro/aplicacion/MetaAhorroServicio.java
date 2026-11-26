@@ -107,7 +107,12 @@ public class MetaAhorroServicio {
     @Transactional
     public void eliminar(Long usuarioId, Long id) {
 
-        MetaAhorro meta = obtenerDe(usuarioId, id);
+        // Bloqueada: un aporte simultaneo espera a que termine el borrado
+        // y luego responde 404, en vez de crear un gasto huerfano.
+        MetaAhorro meta = repositorio.buscarPorIdParaActualizar(id)
+                .filter(m -> m.perteneceA(usuarioId))
+                .orElseThrow(() ->
+                        new RecursoNoEncontradoException("No se encontró la meta de ahorro"));
 
         List<AporteMetaAhorro> aportes =
                 aporteRepositorio.listarPorMetaAhorroId(id);

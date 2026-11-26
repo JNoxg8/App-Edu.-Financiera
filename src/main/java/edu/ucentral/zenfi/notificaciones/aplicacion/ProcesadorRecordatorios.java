@@ -39,11 +39,22 @@ public class ProcesadorRecordatorios {
      */
     @Transactional
     public void procesarRecordatoriosVencidos() {
-
         LocalDate hoy = LocalDate.now();
-        List<RecordatorioMeta> vencidos =
-                recordatorioRepositorio.buscarActivosVencidos(hoy);
+        procesar(recordatorioRepositorio.buscarActivosVencidos(hoy), hoy);
+    }
 
+    /**
+     * Solo los recordatorios de las metas del usuario. Lo usa la consulta
+     * de notificaciones: cada peticion hace trabajo proporcional a las
+     * metas de ese usuario, no al total de recordatorios del sistema.
+     */
+    @Transactional
+    public void procesarRecordatoriosVencidos(Long usuarioId) {
+        LocalDate hoy = LocalDate.now();
+        procesar(recordatorioRepositorio.buscarActivosVencidosDeUsuario(hoy, usuarioId), hoy);
+    }
+
+    private void procesar(List<RecordatorioMeta> vencidos, LocalDate hoy) {
         for (RecordatorioMeta recordatorio : vencidos) {
 
             MetaAhorro meta = metaRepositorio

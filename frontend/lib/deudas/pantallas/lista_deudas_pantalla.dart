@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../comun/cambios_financieros.dart';
+import '../../comun/moneda.dart';
 import '../modelo/deuda.dart';
 import '../servicio/deuda_servicio.dart';
 import 'formulario_deuda_pantalla.dart';
@@ -104,8 +105,8 @@ class _ListaDeudasPantallaState extends State<ListaDeudasPantalla> {
           ),
           FilledButton(
             onPressed: () {
-              final valor =
-              double.tryParse(controlador.text.trim().replaceAll(',', '.'));
+              // En pesos el punto separa miles: "1.500" es 1500
+              final valor = Moneda.cop.interpretar(controlador.text);
               if (valor != null && valor > 0) Navigator.pop(ctx, valor);
             },
             child: const Text('Abonar'),

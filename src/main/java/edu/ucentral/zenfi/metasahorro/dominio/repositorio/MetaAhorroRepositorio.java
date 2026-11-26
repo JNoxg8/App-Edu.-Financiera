@@ -14,6 +14,13 @@ public interface MetaAhorroRepositorio {
 
     Optional<MetaAhorro> buscarPorId(Long id);
 
+    /**
+     * Como buscarPorId, pero bloquea la fila hasta que termine la
+     * transaccion (SELECT ... FOR UPDATE). Debe ser la primera lectura de
+     * la meta en la transaccion para que el acumulado leido este al dia.
+     */
+    Optional<MetaAhorro> buscarPorIdParaActualizar(Long id);
+
     /** Todas las metas (las usan los procesos internos, como los recordatorios). */
     List<MetaAhorro> listar();
 

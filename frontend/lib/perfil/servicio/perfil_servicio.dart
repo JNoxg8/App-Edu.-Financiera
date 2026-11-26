@@ -20,13 +20,20 @@ class PerfilServicio {
 
   /// Devuelve el perfil, o null si todavia no se ha creado.
   ///
-  /// El 404 NO se trata como error: es la senal de que el usuario entra
-  /// por primera vez y hay que mostrarle el formulario de creacion.
+  /// El 404 con codigo REC-404 NO se trata como error: es la senal de que
+  /// el usuario entra por primera vez y hay que mostrarle el formulario de
+  /// creacion. Un 404 sin ese codigo (ruta inexistente, backend desplegado
+  /// con otro root-path) si es un error: tratarlo como "sin perfil" le
+  /// mostraria el formulario de creacion a quien ya tiene perfil.
   Future<Perfil?> obtener() async {
     final res = await _cliente.get(Uri.parse(_base)).timeout(_timeout);
-    if (res.statusCode == 404) return null;
+    try {
+      verificarRespuesta(res);
+    } on ApiException catch (e) {
+      if (e.codigo == 'REC-404') return null;
+      rethrow;
+    }
 
-    verificarRespuesta(res);
     return Perfil.desdeJson(
         jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
   }

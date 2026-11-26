@@ -1,8 +1,6 @@
 package edu.ucentral.zenfi.movimientos.infraestructura.deudas;
 
-import edu.ucentral.zenfi.common.excepcion.RecursoNoEncontradoException;
 import edu.ucentral.zenfi.deudas.aplicacion.DeudaServicio;
-import edu.ucentral.zenfi.deudas.dominio.modelo.Deuda;
 import edu.ucentral.zenfi.movimientos.dominio.puerto.PagoDeudaPuerto;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -25,12 +23,9 @@ public class PagoDeudaAdaptador implements PagoDeudaPuerto {
 
     @Override
     public Long registrarAbono(Long usuarioId, Long deudaId, BigDecimal monto, LocalDate fecha) {
-        Deuda deuda = deudas.obtener(deudaId);   // 404 si no existe
-        if (!usuarioId.equals(deuda.getUsuarioId())) {
-            // Una deuda ajena se trata como inexistente
-            throw new RecursoNoEncontradoException("No existe la deuda con id " + deudaId);
-        }
-        return deudas.abonar(deudaId, monto, fecha).getId();
+        // Bloquea la deuda y comprueba el dueno en la misma lectura: una
+        // deuda ajena o inexistente responde 404.
+        return deudas.abonar(usuarioId, deudaId, monto, fecha).getId();
     }
 
     @Override

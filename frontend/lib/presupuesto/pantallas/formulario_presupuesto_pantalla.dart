@@ -59,7 +59,8 @@ class _FormularioPresupuestoPantallaState
     super.dispose();
   }
 
-  double? _aDouble(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
+  /// Con los separadores de la moneda del perfil: en COP "1.500" es 1500.
+  double? _aDouble(String s) => widget.moneda.interpretar(s);
 
   void _mostrarError(String texto) {
     if (!mounted) return;

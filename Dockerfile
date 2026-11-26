@@ -21,9 +21,11 @@ COPY --from=build /app/target/quarkus-app/*.jar ./
 COPY --from=build /app/target/quarkus-app/app/ app/
 COPY --from=build /app/target/quarkus-app/quarkus/ quarkus/
 
-# update conserva los datos entre reinicios (drop-and-create los borra).
+# El esquema lo crea y modifica Flyway (db/migration); Hibernate solo
+# valida que coincida con las entidades. Salida de emergencia si la
+# validacion impidiera arrancar: DB_ESQUEMA=none en el panel de Render.
 # Los logs van a la consola, que es lo que muestra Render.
-ENV DB_ESQUEMA=update \
+ENV DB_ESQUEMA=validate \
     QUARKUS_LOG_FILE_ENABLED=false \
     QUARKUS_HIBERNATE_ORM_LOG_SQL=false
 

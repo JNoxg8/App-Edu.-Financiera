@@ -1,11 +1,19 @@
 package edu.ucentral.zenfi.metasahorro.dominio.modelo;
 
 import jakarta.persistence.*;
-        import java.math.BigDecimal;
+import org.hibernate.annotations.DynamicUpdate;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
+/**
+ * DynamicUpdate: el UPDATE solo incluye las columnas que cambiaron. Asi,
+ * cuando listar() recalcula el estado (VENCIDA, COMPLETADA) no reescribe
+ * tambien montoAcumulado con un valor leido antes de un aporte simultaneo.
+ */
 @Entity
 @Table(name = "metas_ahorro")
+@DynamicUpdate
 public class MetaAhorro {
 
     public static final String ACTIVA = "ACTIVA";

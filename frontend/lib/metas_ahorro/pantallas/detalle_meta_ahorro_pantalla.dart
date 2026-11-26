@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../comun/api_exception.dart';
 import '../../comun/cambios_financieros.dart';
+import '../../comun/moneda.dart';
 import '../modelo/meta_ahorro.dart';
 import '../modelo/aporte_meta_ahorro.dart';
 import '../servicio/aporte_meta_ahorro_servicio.dart';
@@ -197,101 +198,20 @@ class _DetalleMetaAhorroPantallaState extends State<DetalleMetaAhorroPantalla> {
       return;
     }
 
-    final controlador = TextEditingController();
-    // HU004: la fecha del aporte no puede quedar vacia; se propone la de hoy
-    final ahora = DateTime.now();
-    DateTime fechaSeleccionada = DateTime(ahora.year, ahora.month, ahora.day);
-
-    final confirmar = await showDialog<bool>(
+    // El dialogo devuelve el monto y la fecha, o null si se cancela
+    final aporte = await showDialog<({double monto, DateTime fecha})>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, actualizarDialogo) {
-            return AlertDialog(
-              title: const Text('Registrar aporte'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Dinero pendiente: ${_moneda.format(restante)}'),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: controlador,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Monto del aporte',
-                      prefixText: r'$ ',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final fecha = await showDatePicker(
-                        context: dialogContext,
-                        initialDate: fechaSeleccionada,
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime.now(),
-                        helpText: 'Fecha del aporte',
-                      );
-
-                      if (fecha != null) {
-                        actualizarDialogo(() {
-                          fechaSeleccionada = fecha;
-                        });
-                      }
-                    },
-                    icon: const Icon(Icons.calendar_today),
-                    label: Text(
-                      'Fecha: ${DateFormat('dd/MM/yyyy').format(fechaSeleccionada)}',
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final monto = double.tryParse(
-                      controlador.text.trim().replaceAll(',', '.'),
-                    );
-
-                    if (monto == null || monto <= 0) {
-                      _mostrarMensaje(
-                        'Ingresa un monto válido mayor que cero.',
-                      );
-                      return;
-                    }
-
-                    if (monto > restante) {
-                      _mostrarMensaje('El aporte supera el dinero pendiente.');
-                      return;
-                    }
-
-                    Navigator.pop(dialogContext, true);
-                  },
-                  child: const Text('Guardar'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _DialogoAporte(
+        restante: restante,
+        formato: _moneda,
+        onError: _mostrarMensaje,
+      ),
     );
 
-    if (confirmar != true) {
-      controlador.dispose();
-      return;
-    }
-
-    final monto = double.parse(controlador.text.trim().replaceAll(',', '.'));
-
-    controlador.dispose();
+    // mounted: la sesion pudo cerrarse mientras el dialogo estaba abierto
+    if (aporte == null || !mounted) return;
+    final monto = aporte.monto;
+    final fechaSeleccionada = aporte.fecha;
 
     setState(() => _procesando = true);
 
@@ -681,6 +601,115 @@ class _DetalleMetaAhorroPantallaState extends State<DetalleMetaAhorroPantalla> {
               icon: const Icon(Icons.add),
               label: const Text('Registrar aporte'),
             ),
+    );
+  }
+}
+
+/// Dialogo para registrar un aporte (monto y fecha).
+///
+/// Es un StatefulWidget propio para que el TextEditingController se libere
+/// en su dispose(), que Flutter llama cuando el dialogo ya salio de la
+/// pantalla. Antes se liberaba apenas showDialog devolvia el resultado,
+/// pero el TextField se sigue dibujando durante la animacion de cierre y
+/// usaba un controlador ya liberado ("used after being disposed").
+class _DialogoAporte extends StatefulWidget {
+  final double restante;
+  final NumberFormat formato;
+  final void Function(String mensaje) onError;
+
+  const _DialogoAporte({
+    required this.restante,
+    required this.formato,
+    required this.onError,
+  });
+
+  @override
+  State<_DialogoAporte> createState() => _DialogoAporteState();
+}
+
+class _DialogoAporteState extends State<_DialogoAporte> {
+  final _controlador = TextEditingController();
+
+  // HU004: la fecha del aporte no puede quedar vacia; se propone la de hoy
+  DateTime _fecha = DateUtils.dateOnly(DateTime.now());
+
+  @override
+  void dispose() {
+    _controlador.dispose();
+    super.dispose();
+  }
+
+  Future<void> _elegirFecha() async {
+    final fecha = await showDatePicker(
+      context: context,
+      initialDate: _fecha,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+      helpText: 'Fecha del aporte',
+    );
+    if (fecha != null && mounted) {
+      setState(() => _fecha = fecha);
+    }
+  }
+
+  void _guardar() {
+    // Las metas se muestran en pesos: "1.500" es 1500, no 1,5
+    final monto = Moneda.cop.interpretar(_controlador.text);
+
+    if (monto == null || monto <= 0) {
+      widget.onError('Ingresa un monto válido mayor que cero.');
+      return;
+    }
+
+    if (monto > widget.restante) {
+      widget.onError('El aporte supera el dinero pendiente.');
+      return;
+    }
+
+    Navigator.pop(context, (monto: monto, fecha: _fecha));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Registrar aporte'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Dinero pendiente: ${widget.formato.format(widget.restante)}'),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _controlador,
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+            ),
+            decoration: const InputDecoration(
+              labelText: 'Monto del aporte',
+              prefixText: r'$ ',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _elegirFecha,
+            icon: const Icon(Icons.calendar_today),
+            label: Text(
+              'Fecha: ${DateFormat('dd/MM/yyyy').format(_fecha)}',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _guardar,
+          child: const Text('Guardar'),
+        ),
+      ],
     );
   }
 }

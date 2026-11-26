@@ -22,6 +22,13 @@ public interface DeudaRepositorio {
 
     Optional<Deuda> buscarPorId(Long id);
 
+    /**
+     * Como buscarPorId, pero bloquea la fila hasta que termine la
+     * transaccion: otra transaccion que quiera modificar la misma deuda
+     * espera, y al continuar ve los abonos que la primera confirmo.
+     */
+    Optional<Deuda> buscarPorIdParaActualizar(Long id);
+
     List<Deuda> listarPorUsuario(Long usuarioId);
 
     void agregarAbono(Long deudaId, Abono abono);

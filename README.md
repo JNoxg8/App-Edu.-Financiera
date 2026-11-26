@@ -43,8 +43,6 @@ Cree un archivo `.env` en la raíz del proyecto con estas variables. Quarkus lo 
 DB_URL=jdbc:postgresql://localhost:5432/zenfi
 DB_USERNAME=zenfi
 DB_PASSWORD=<su contraseña local>
-# Opcional: update (por defecto) conserva los datos; drop-and-create borra y recrea las tablas
-DB_ESQUEMA=update
 ```
 
 | Variable | Obligatoria | Descripción |
@@ -52,12 +50,36 @@ DB_ESQUEMA=update
 | `DB_URL` | Sí | URL JDBC de PostgreSQL (empieza por `jdbc:postgresql://`) |
 | `DB_USERNAME` | Sí | Usuario de la base |
 | `DB_PASSWORD` | Sí | Contraseña de la base |
-| `DB_ESQUEMA` | No | `update` (por defecto) o `drop-and-create` |
+| `DB_ESQUEMA` | No | Qué hace Hibernate con el esquema: `validate` (por defecto) o `none` |
+| `ZENFI_DATOS_HEREDADOS_CORREO` | No | Correo de la cuenta que recibe los datos creados antes de existir las cuentas |
 | `PORT` | No | Puerto HTTP; por defecto `8862` (Render lo asigna solo) |
 
 - El archivo `.env` está en `.gitignore`: **nunca se sube a GitHub**.
 - **No ponga en su `.env` la URL de la base de Render.** Use siempre una base local, así las
   pruebas manuales nunca tocan los datos reales de los usuarios.
+
+## Esquema de la base (Flyway)
+
+Las tablas las crean y modifican los scripts de `src/main/resources/db/migration`, que Flyway
+ejecuta en orden al arrancar (`V1__esquema_inicial.sql`, `V2__...`) y registra en la tabla
+`flyway_schema_history`. Hibernate ya no modifica el esquema: solo **valida** que coincida con
+las entidades, y si no coincide la aplicación no arranca.
+
+- **Si cambia una entidad** (columna nueva, tabla nueva...), agregue un script
+  `V<siguiente número>__descripcion.sql` con el cambio. Nunca edite un script ya aplicado:
+  Flyway compara su checksum y se niega a arrancar.
+- **Base vacía:** Flyway ejecuta `V1` y crea todo.
+- **Base que ya existía** (creada antes con Hibernate `update`, como la de Render): Flyway la
+  marca como versión 1 sin ejecutar `V1` (`baseline-on-migrate`) y sigue desde ahí.
+- **Empezar de cero en local:** borre y vuelva a crear la base (`DROP DATABASE zenfi;
+  CREATE DATABASE zenfi;`) y arranque la aplicación.
+
+### Datos creados antes de las cuentas
+
+Antes del inicio de sesión todo pertenecía a un usuario fijo con id 1. Para que la primera
+persona que se registre (que recibe el id 1) no herede esos datos, al arrancar se pasan a un
+dueño "0" que ninguna cuenta puede tener. Si se define `ZENFI_DATOS_HEREDADOS_CORREO`, esos
+datos pasan a la cuenta con ese correo.
 
 ## Ejecución
 
@@ -97,6 +119,8 @@ Todas las rutas, salvo `/auth/registro`, `/auth/login` y `/genericos`, exigen el
 ```
 
 Las pruebas usan **H2 en memoria** (perfil `%test`): no necesitan PostgreSQL, Docker ni el archivo `.env`.
+El esquema de las pruebas también sale de las migraciones de Flyway, así que una entidad
+modificada sin su script `V<n>` hace fallar las pruebas.
 
 ## Estructura del backend
 

@@ -12,7 +12,7 @@ import jakarta.transaction.Transactional;
  * Inserta las categorias predefinidas al arrancar la aplicacion.
  *
  * Se hace en codigo y no con import.sql porque import.sql solo corre con
- * drop-and-create; con DB_ESQUEMA=update las categorias no se crearian.
+ * drop-and-create, y el esquema lo crea Flyway (Hibernate solo valida).
  * Es idempotente: solo inserta las que falten, asi que se puede ejecutar
  * en cada arranque sin duplicar nada.
  */

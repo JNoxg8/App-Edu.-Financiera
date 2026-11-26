@@ -48,6 +48,13 @@ public class AutenticacionServicio {
     @Inject
     CifradoContrasenas cifrado;
 
+    /**
+     * volatile: si dos hilos lo calculan a la vez, ambos guardan un hash
+     * valido y cualquiera sirve; volatile garantiza que los demas hilos vean
+     * el valor completo una vez asignado.
+     */
+    private volatile String hashFicticio;
+
     /** Token entregado al cliente junto con su cuenta. */
     public record SesionIniciada(String token, Long usuarioId, String correo) {
     }
@@ -56,8 +63,12 @@ public class AutenticacionServicio {
     public SesionIniciada registrar(String correo, String contrasena) {
         String limpio = Cuenta.normalizarCorreo(correo);
         Cuenta.validarContrasena(contrasena);
+        // El registro no puede ocultar que el correo ya existe (el correo es
+        // unico y hay que avisar al usuario); evitarlo del todo requiere
+        // verificar el correo por email. Al menos no se repite el correo en
+        // la respuesta ni en los logs.
         if (cuentas.buscarPorCorreo(limpio).isPresent()) {
-            throw new ReglaNegocioException("Ya existe una cuenta con el correo " + limpio);
+            throw new ReglaNegocioException("Ya existe una cuenta con ese correo");
         }
         Cuenta cuenta = cuentas.crear(
                 new Cuenta(null, limpio, cifrado.cifrar(contrasena), LocalDateTime.now()));
@@ -70,10 +81,32 @@ public class AutenticacionServicio {
             throw new NoAutenticadoException(CREDENCIALES_INVALIDAS);
         }
         String limpio = correo.trim().toLowerCase(java.util.Locale.ROOT);
-        Cuenta cuenta = cuentas.buscarPorCorreo(limpio)
-                .filter(c -> cifrado.coincide(contrasena, c.getHashContrasena()))
-                .orElseThrow(() -> new NoAutenticadoException(CREDENCIALES_INVALIDAS));
-        return abrirSesion(cuenta);
+        Optional<Cuenta> cuenta = cuentas.buscarPorCorreo(limpio);
+        // BCrypt se ejecuta SIEMPRE, aunque la cuenta no exista. Si solo se
+        // ejecutara con cuentas existentes, un correo registrado tardaria
+        // ~100 ms y uno inexistente ~5 ms: midiendo el tiempo de respuesta
+        // se sabria que correos tienen cuenta (enumeracion por tiempo).
+        String hash = cuenta.map(Cuenta::getHashContrasena).orElseGet(this::hashFicticio);
+        boolean coincide = cifrado.coincide(contrasena, hash);
+        if (cuenta.isEmpty() || !coincide) {
+            throw new NoAutenticadoException(CREDENCIALES_INVALIDAS);
+        }
+        return abrirSesion(cuenta.get());
+    }
+
+    /**
+     * Hash BCrypt de una contrasena aleatoria, con el mismo costo que los
+     * reales. Se calcula una sola vez; ninguna contrasena coincide con el.
+     */
+    private String hashFicticio() {
+        String actual = hashFicticio;
+        if (actual == null) {
+            byte[] bytes = new byte[16];
+            ALEATORIO.nextBytes(bytes);
+            actual = cifrado.cifrar(HexFormat.of().formatHex(bytes));
+            hashFicticio = actual;
+        }
+        return actual;
     }
 
     @Transactional

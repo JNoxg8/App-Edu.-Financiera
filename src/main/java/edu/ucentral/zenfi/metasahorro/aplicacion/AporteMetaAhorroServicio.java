@@ -50,7 +50,9 @@ public class AporteMetaAhorroServicio {
             Long metaAhorroId,
             CrearAporteMetaAhorroRequest request) {
 
-        MetaAhorro meta = metaDe(usuarioId, metaAhorroId);
+        // Con la fila bloqueada, dos aportes simultaneos a la misma meta se
+        // ejecutan uno tras otro: el segundo ve el acumulado del primero.
+        MetaAhorro meta = metaBloqueadaDe(usuarioId, metaAhorroId);
 
         if (request == null || request.monto() == null) {
             throw new ReglaNegocioException(
@@ -135,7 +137,9 @@ public class AporteMetaAhorroServicio {
     @Transactional
     public void eliminar(Long usuarioId, Long metaAhorroId, Long aporteId) {
 
-        MetaAhorro meta = metaDe(usuarioId, metaAhorroId);
+        // Bloqueo antes de leer el aporte: si dos peticiones borran el mismo
+        // aporte, la segunda ya no lo encuentra y no resta dos veces.
+        MetaAhorro meta = metaBloqueadaDe(usuarioId, metaAhorroId);
 
         AporteMetaAhorro aporte = aporteRepositorio.buscarPorId(aporteId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
@@ -163,6 +167,14 @@ public class AporteMetaAhorroServicio {
     /** Meta del usuario; la de otro usuario responde 404, como si no existiera. */
     private MetaAhorro metaDe(Long usuarioId, Long metaAhorroId) {
         return metaRepositorio.buscarPorId(metaAhorroId)
+                .filter(meta -> meta.perteneceA(usuarioId))
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No se encontró la meta de ahorro"));
+    }
+
+    /** Igual que metaDe, pero con la fila bloqueada hasta el fin de la transaccion. */
+    private MetaAhorro metaBloqueadaDe(Long usuarioId, Long metaAhorroId) {
+        return metaRepositorio.buscarPorIdParaActualizar(metaAhorroId)
                 .filter(meta -> meta.perteneceA(usuarioId))
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No se encontró la meta de ahorro"));

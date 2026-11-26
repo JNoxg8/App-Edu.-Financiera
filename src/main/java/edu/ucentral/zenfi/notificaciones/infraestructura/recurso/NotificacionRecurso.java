@@ -33,14 +33,14 @@ public class NotificacionRecurso {
     ProcesadorRecordatorios procesador;
 
     /**
-     * Antes de listar se generan los recordatorios pendientes: asi la
-     * notificacion aparece cuando el usuario abre la app, aunque el
-     * servidor estuviera apagado a la hora del scheduler.
+     * Antes de listar se generan los recordatorios pendientes DEL USUARIO:
+     * asi la notificacion aparece cuando abre la app, aunque el servidor
+     * estuviera apagado a la hora del scheduler.
      */
     @GET
     @Operation(summary = "Listar notificaciones (las mas recientes primero)")
     public List<NotificacionResponse> listar() {
-        procesador.procesarRecordatoriosVencidos();
+        procesador.procesarRecordatoriosVencidos(usuarioActual.id());
         return servicio.listar(usuarioActual.id())
                 .stream()
                 .map(this::convertir)
@@ -51,7 +51,7 @@ public class NotificacionRecurso {
     @Path("/no-leidas")
     @Operation(summary = "Listar las notificaciones no leidas")
     public List<NotificacionResponse> listarNoLeidas() {
-        procesador.procesarRecordatoriosVencidos();
+        procesador.procesarRecordatoriosVencidos(usuarioActual.id());
         return servicio.listarNoLeidas(usuarioActual.id())
                 .stream()
                 .map(this::convertir)

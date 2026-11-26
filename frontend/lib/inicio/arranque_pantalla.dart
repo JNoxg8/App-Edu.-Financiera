@@ -54,6 +54,11 @@ class _ArranquePantallaState extends State<ArranquePantalla> {
 
   void _alCerrarSesion() {
     if (!mounted) return;
+    // Esta pantalla es la ruta raiz: los formularios, detalles y dialogos
+    // abiertos con Navigator.push/showDialog quedan ENCIMA de ella. Si solo
+    // se cambiara el estado, la pantalla de acceso apareceria debajo y el
+    // usuario seguiria en un formulario cuyo token ya no sirve.
+    Navigator.of(context).popUntil((ruta) => ruta.isFirst);
     setState(() {
       _perfil = null;
       _cargando = false;

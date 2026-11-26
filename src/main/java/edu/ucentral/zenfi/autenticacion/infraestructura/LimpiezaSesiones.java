@@ -24,8 +24,18 @@ public class LimpiezaSesiones {
         limpiar();
     }
 
+    /**
+     * Una excepcion en un observer de StartupEvent aborta el arranque de
+     * Quarkus. La limpieza es solo mantenimiento: si la base aun no responde
+     * (Render despierta el servicio antes que Postgres), se registra y la
+     * aplicacion arranca igual; el cron diario lo vuelve a intentar.
+     */
     void alIniciar(@Observes StartupEvent evento) {
-        limpiar();
+        try {
+            limpiar();
+        } catch (RuntimeException ex) {
+            Log.warn("No se pudieron limpiar las sesiones vencidas al arrancar", ex);
+        }
     }
 
     private void limpiar() {

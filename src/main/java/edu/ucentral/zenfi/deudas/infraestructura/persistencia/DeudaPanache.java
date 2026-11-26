@@ -60,6 +60,39 @@ public class DeudaPanache implements DeudaRepositorio, PanacheRepository<DeudaEn
         return findByIdOptional(id).map(this::aDominio);
     }
 
+    /**
+     * Sin bloqueo, dos abonos simultaneos leen el mismo saldo, ambos pasan
+     * la validacion y juntos superan la deuda.
+     *
+     * Se hace en DOS consultas a proposito. Con una sola
+     * (findById con PESSIMISTIC_WRITE), Hibernate trae la deuda y sus
+     * abonos (EAGER) en el mismo SELECT ... JOIN ... FOR UPDATE. La segunda
+     * transaccion espera el bloqueo, pero al obtenerlo PostgreSQL le
+     * devuelve los abonos de la "foto" (snapshot) tomada al INICIO de esa
+     * sentencia, sin el abono que la primera acaba de confirmar: la fila de
+     * la deuda no cambio, solo se inserto otra fila en abono_deuda.
+     *
+     * 1. Se bloquea solo la fila de la deuda, sin JOIN.
+     * 2. Ya con el bloqueo, una consulta NUEVA lee la deuda y sus abonos;
+     *    en READ COMMITTED cada sentencia toma una foto nueva, asi que ve
+     *    todo lo confirmado antes del bloqueo. refresh() cubre el caso en
+     *    que la deuda ya estuviera cargada en esta transaccion.
+     */
+    @Override
+    @Transactional
+    public Optional<Deuda> buscarPorIdParaActualizar(Long id) {
+        List<?> bloqueada = getEntityManager()
+                .createNativeQuery("select id from deuda where id = :id for update")
+                .setParameter("id", id)
+                .getResultList();
+        if (bloqueada.isEmpty()) {
+            return Optional.empty();
+        }
+        DeudaEntity entidad = findById(id);
+        getEntityManager().refresh(entidad);
+        return Optional.of(aDominio(entidad));
+    }
+
     @Override
     @Transactional
     public List<Deuda> listarPorUsuario(Long usuarioId) {

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../comun/api_exception.dart';
 import '../../comun/cambios_financieros.dart';
+import '../../comun/moneda.dart';
 import '../modelo/meta_ahorro.dart';
 import '../servicio/meta_ahorro_servicio.dart';
 import '../../comun/tema.dart';
@@ -45,8 +46,9 @@ class _FormularioMetaAhorroPantallaState
     super.dispose();
   }
 
-  double? _numero(String texto) =>
-      double.tryParse(texto.trim().replaceAll(' ', '').replaceAll(',', '.'));
+  /// Las metas se muestran en pesos, donde el punto separa miles: "1.500"
+  /// es 1500, no 1,5.
+  double? _numero(String texto) => Moneda.cop.interpretar(texto);
 
   Future<void> _elegirFecha() async {
     final hoy = DateUtils.dateOnly(DateTime.now());

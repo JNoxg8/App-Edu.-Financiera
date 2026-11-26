@@ -13,7 +13,15 @@ public interface RecordatorioMetaRepositorio {
 
     Optional<RecordatorioMeta> buscarPorMetaAhorroId(Long metaAhorroId);
 
+    /**
+     * Recordatorios activos cuya fecha ya llego, con las filas bloqueadas
+     * hasta el fin de la transaccion: dos procesos simultaneos no generan
+     * la misma notificacion dos veces.
+     */
     List<RecordatorioMeta> buscarActivosVencidos(LocalDate fecha);
+
+    /** Igual que buscarActivosVencidos, solo de las metas del usuario. */
+    List<RecordatorioMeta> buscarActivosVencidosDeUsuario(LocalDate fecha, Long usuarioId);
 
     void actualizar(RecordatorioMeta recordatorio);
 

@@ -6,6 +6,7 @@ import edu.ucentral.zenfi.metasahorro.dominio.modelo.MetaAhorro;
 import edu.ucentral.zenfi.metasahorro.dominio.repositorio.MetaAhorroRepositorio;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 
 import java.util.List;
@@ -46,6 +47,12 @@ public class MetaAhorroRepositorioPanache
     @Transactional
     public Optional<MetaAhorro> buscarPorId(Long id) {
         return findByIdOptional(id);
+    }
+
+    @Override
+    @Transactional
+    public Optional<MetaAhorro> buscarPorIdParaActualizar(Long id) {
+        return findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     }
 
     @Override

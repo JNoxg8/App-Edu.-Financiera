@@ -24,7 +24,7 @@
 class ApiConfig {
   /// Backend desplegado (HTTPS, sin puerto: Render lo publica en el 443).
   static const String urlRender =
-      'https://app-edu-financiera.onrender.com/zenfi';
+      'https://zenfiapp.onrender.com/zenfi';
 
   /// Se fija al compilar con --dart-define=BACKEND=local; si no se indica,
   /// se usa Render. Es const: no se puede cambiar con la app corriendo.

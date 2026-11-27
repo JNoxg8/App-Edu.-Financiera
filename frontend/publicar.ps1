@@ -4,7 +4,7 @@
 #   .\publicar.ps1 -SoloWeb        -> solo la version web
 #
 # La version web se copia al backend (src/main/resources/META-INF/resources),
-# que la sirve en https://app-edu-financiera.onrender.com/zenfi/ . Despues hay
+# que la sirve en https://zenfiapp.onrender.com/zenfi/ . Despues hay
 # que hacer commit y push del backend a develop para que Render la despliegue.
 #
 # No se copia la carpeta canvaskit (37 MB): la app la descarga del CDN de Google.
@@ -39,5 +39,5 @@ if (-not $SoloWeb) {
     if ($LASTEXITCODE -ne 0) { throw "Fallo la compilacion del APK" }
     # El de arm64 sirve para casi todos los celulares actuales y pesa ~19 MB
     Copy-Item build\app\outputs\flutter-apk\app-arm64-v8a-release.apk (Join-Path $destino "zenfi.apk")
-    Write-Host "APK copiado: se descarga en https://app-edu-financiera.onrender.com/zenfi/zenfi.apk"
+    Write-Host "APK copiado: se descarga en https://zenfiapp.onrender.com/zenfi/zenfi.apk"
 }

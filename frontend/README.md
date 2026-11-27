@@ -8,7 +8,7 @@ Quarkus que está en la raíz de este mismo repositorio (`src/`, paquete `edu.uc
 La URL se arma en `lib/config/api_config.dart`. **Por defecto la app usa el backend
 desplegado en Render:**
 
-`https://app-edu-financiera.onrender.com/zenfi`
+`https://zenfiapp.onrender.com/zenfi`
 
 Para trabajar con el backend local se compila con `--dart-define=BACKEND=local`
 (en Android Studio: *Run > Edit Configurations > Additional run args*):
@@ -19,7 +19,7 @@ flutter run -d chrome --dart-define=BACKEND=local
 
 | Backend | Dónde corre la app | URL base |
 |---|---|---|
-| Render (por defecto) | Cualquiera | `https://app-edu-financiera.onrender.com/zenfi` |
+| Render (por defecto) | Cualquiera | `https://zenfiapp.onrender.com/zenfi` |
 | Local | Emulador de Android | `http://10.0.2.2:8862/zenfi` |
 | Local | Chrome (Flutter Web) | `http://localhost:8862/zenfi` |
 | Local | Celular físico | `http://<IP del PC>:8862/zenfi` (ver comentarios en `api_config.dart`) |
@@ -58,7 +58,7 @@ Desde esta carpeta (`frontend/`):
 
 El script compila la app y copia el resultado a `src/main/resources/META-INF/resources/` del
 backend. Después haga commit y push a `develop`: Render vuelve a desplegar y la app queda en
-https://app-edu-financiera.onrender.com/zenfi/ (el APK en `/zenfi/zenfi.apk`).
+https://zenfiapp.onrender.com/zenfi/ (el APK en `/zenfi/zenfi.apk`).
 
 ## Ícono
 

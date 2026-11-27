@@ -10,7 +10,7 @@ void main() {
 
   test('Por defecto usa el backend de Render por HTTPS y espera hasta 75 s', () {
     expect(ApiConfig.usaRender, isTrue);
-    expect(ApiConfig.baseUrl, 'https://app-edu-financiera.onrender.com/zenfi');
+    expect(ApiConfig.baseUrl, 'https://zenfiapp.onrender.com/zenfi');
     expect(ApiConfig.timeout, const Duration(seconds: 75));
   });
 

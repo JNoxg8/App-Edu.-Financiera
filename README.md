@@ -16,9 +16,9 @@ módulos siguen la arquitectura hexagonal del repositorio guía `quarkusgestiond
 
 | Medio | Enlace |
 |---|---|
-| Navegador | https://app-edu-financiera.onrender.com/zenfi/ |
-| APK para Android | https://app-edu-financiera.onrender.com/zenfi/zenfi.apk |
-| API (Swagger) | https://app-edu-financiera.onrender.com/zenfi/q/swagger-ui |
+| Navegador | https://zenfiapp.onrender.com/zenfi/ |
+| APK para Android | https://zenfiapp.onrender.com/zenfi/zenfi.apk |
+| API (Swagger) | https://zenfiapp.onrender.com/zenfi/q/swagger-ui |
 
 Render vuelve a desplegar cada vez que se actualiza la rama `develop`. Para publicar una
 versión nueva de la app, desde `frontend/` ejecute `.\publicar.ps1` (compila la web y el APK y

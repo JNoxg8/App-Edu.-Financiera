@@ -48,6 +48,20 @@ public class PresupuestoServicio {
     }
 
     /**
+     * HU024 (RQ-24): cambia el monto limite del presupuesto del mes. El mes
+     * se mantiene. Se devuelve el estado recalculado con el nuevo limite:
+     * el porcentaje utilizado y las alertas del 80 % y el 100 % se evaluan
+     * de nuevo con el.
+     */
+    @Transactional
+    public EstadoPresupuesto actualizar(Long usuarioId, YearMonth mes, BigDecimal nuevoLimite) {
+        Presupuesto actualizado = obtener(usuarioId, mes)
+                .conMontoLimite(nuevoLimite, YearMonth.now());
+        Presupuesto guardado = repositorio.actualizar(actualizado);
+        return guardado.estado(gastos.totalGastos(usuarioId, mes));
+    }
+
+    /**
      * Presupuesto del mes, si se definio. El reporte mensual (HU025) lo usa
      * asi porque alli un mes sin presupuesto no es un error.
      */

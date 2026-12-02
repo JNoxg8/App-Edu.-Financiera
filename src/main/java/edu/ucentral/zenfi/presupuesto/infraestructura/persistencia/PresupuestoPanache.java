@@ -1,5 +1,6 @@
 package edu.ucentral.zenfi.presupuesto.infraestructura.persistencia;
 
+import edu.ucentral.zenfi.common.excepcion.RecursoNoEncontradoException;
 import edu.ucentral.zenfi.common.excepcion.ReglaNegocioException;
 import edu.ucentral.zenfi.presupuesto.dominio.modelo.Presupuesto;
 import edu.ucentral.zenfi.presupuesto.dominio.repositorio.PresupuestoRepositorio;
@@ -49,6 +50,20 @@ public class PresupuestoPanache implements PresupuestoRepositorio, PanacheReposi
         } catch (PersistenceException e) {
             throw new ReglaNegocioException("Ya existe un presupuesto para " + presupuesto.getMes());
         }
+        return aDominio(entidad);
+    }
+
+    /**
+     * Solo cambia el monto limite. La entidad leida queda administrada por
+     * Hibernate, asi que el UPDATE se hace al terminar la transaccion.
+     */
+    @Override
+    @Transactional
+    public Presupuesto actualizar(Presupuesto presupuesto) {
+        PresupuestoEntity entidad = findByIdOptional(presupuesto.getId())
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No hay un presupuesto definido para " + presupuesto.getMes()));
+        entidad.montoLimite = presupuesto.getMontoLimite();
         return aDominio(entidad);
     }
 

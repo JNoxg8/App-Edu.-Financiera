@@ -68,4 +68,24 @@ class PresupuestoServicio {
     return Presupuesto.desdeJson(
         jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
   }
+
+  /// HU024: cambia el monto limite del presupuesto de [mes] ("AAAA-MM").
+  /// El mes no cambia. El backend devuelve lo gastado y el porcentaje ya
+  /// recalculados con el nuevo limite.
+  Future<Presupuesto> actualizar({
+    required String mes,
+    required double montoLimite,
+  }) async {
+    final res = await _cliente
+        .put(
+          Uri.parse('$_base/$mes'),
+          headers: _headers,
+          body: jsonEncode({'montoLimite': montoLimite}),
+        )
+        .timeout(_timeout);
+
+    verificarRespuesta(res);
+    return Presupuesto.desdeJson(
+        jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
+  }
 }

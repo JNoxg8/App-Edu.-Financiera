@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../comun/moneda.dart';
 import '../modelo/mes.dart';
+import '../modelo/presupuesto.dart';
 import '../servicio/presupuesto_servicio.dart';
 import '../../comun/tema.dart';
 
 /// RQ-11: formulario para definir el presupuesto de un mes.
+/// HU024: con [presupuesto] abre en modo edición, para cambiar solo el
+/// monto límite; el mes se muestra pero no se puede cambiar.
 ///
 /// Solo ofrece el mes actual y los siguientes: el backend rechaza los
 /// meses pasados, y es mejor no dejar elegirlos que mostrar un error.
@@ -15,11 +18,21 @@ class FormularioPresupuestoPantalla extends StatefulWidget {
   /// Mes que aparece seleccionado al abrir el formulario.
   final DateTime mesInicial;
 
+  /// Presupuesto a modificar (HU024); null para crear uno nuevo.
+  final Presupuesto? presupuesto;
+
+  /// Se puede inyectar para las pruebas; en la app se usa el real.
+  final PresupuestoServicio? servicio;
+
   const FormularioPresupuestoPantalla({
     super.key,
     required this.mesInicial,
     this.moneda = Moneda.cop,
+    this.presupuesto,
+    this.servicio,
   });
+
+  bool get esEdicion => presupuesto != null;
 
   @override
   State<FormularioPresupuestoPantalla> createState() =>
@@ -31,8 +44,12 @@ class _FormularioPresupuestoPantallaState
   static const int _mesesAOfrecer = 12;
 
   final _formKey = GlobalKey<FormState>();
-  final _servicio = PresupuestoServicio();
-  final _monto = TextEditingController();
+  late final _servicio = widget.servicio ?? PresupuestoServicio();
+  late final _monto = TextEditingController(
+    text: widget.presupuesto == null
+        ? ''
+        : widget.moneda.formatoEditable(widget.presupuesto!.montoLimite),
+  );
 
   late final List<DateTime> _meses;
   DateTime? _mes;
@@ -80,7 +97,13 @@ class _FormularioPresupuestoPantallaState
 
     setState(() => _guardando = true);
     try {
-      await _servicio.crear(mes: _mes!, montoLimite: _aDouble(_monto.text)!);
+      final monto = _aDouble(_monto.text)!;
+      final existente = widget.presupuesto;
+      if (existente != null) {
+        await _servicio.actualizar(mes: existente.mes, montoLimite: monto);
+      } else {
+        await _servicio.crear(mes: _mes!, montoLimite: monto);
+      }
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       // 409: el mes ya tiene presupuesto (o ya paso)
@@ -95,23 +118,44 @@ class _FormularioPresupuestoPantallaState
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final existente = widget.presupuesto;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Nuevo presupuesto')),
+      appBar: AppBar(
+        title: Text(
+            existente != null ? 'Modificar presupuesto' : 'Nuevo presupuesto'),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Define cuanto quieres gastar como maximo en el mes. Zenfi '
-              'sumara tus gastos y te mostrara que porcentaje llevas.',
+              existente != null
+                  ? 'Llevas gastado '
+                      '${widget.moneda.formato.format(existente.totalGastado)} '
+                      'este mes. Al guardar, el porcentaje utilizado y las '
+                      'alertas se calculan con el nuevo límite.'
+                  : 'Define cuanto quieres gastar como maximo en el mes. Zenfi '
+                      'sumara tus gastos y te mostrara que porcentaje llevas.',
               style: tema.textTheme.bodyMedium
                   ?.copyWith(color: tema.colorScheme.outline),
             ),
             const SizedBox(height: 20),
 
             // ---------- Mes ----------
+            // HU024: al modificar solo cambia el monto; el mes es fijo
+            if (existente != null)
+              InputDecorator(
+                decoration: const InputDecoration(
+                  labelText: 'Mes',
+                  prefixIcon: Icon(Icons.calendar_month_outlined),
+                  border: OutlineInputBorder(),
+                  enabled: false,
+                ),
+                child: Text(nombreMes(inicioDeMes(widget.mesInicial))),
+              )
+            else
             DropdownButtonFormField<DateTime>(
               initialValue: _mes,
               decoration: const InputDecoration(
@@ -158,7 +202,8 @@ class _FormularioPresupuestoPantallaState
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.check),
-              label: const Text('Guardar presupuesto'),
+              label: Text(
+                  existente != null ? 'Guardar cambios' : 'Guardar presupuesto'),
             ),
           ],
         ),

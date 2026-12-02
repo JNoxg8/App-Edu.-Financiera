@@ -1,6 +1,7 @@
 package edu.ucentral.zenfi.presupuesto.infraestructura;
 
 import edu.ucentral.zenfi.presupuesto.aplicacion.PresupuestoServicio;
+import edu.ucentral.zenfi.presupuesto.infraestructura.dto.ActualizarPresupuestoDto;
 import edu.ucentral.zenfi.presupuesto.infraestructura.dto.CrearPresupuestoDto;
 import edu.ucentral.zenfi.presupuesto.infraestructura.dto.PresupuestoRespuestaDto;
 import jakarta.inject.Inject;
@@ -9,7 +10,9 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
@@ -58,6 +61,26 @@ public class PresupuestoRecurso {
         return Response.status(Response.Status.CREATED)
                 .entity(creado)
                 .build();
+    }
+
+    @PUT
+    @Path("/{mes}")
+    @Operation(
+            summary = "Modificar el monto limite del presupuesto de un mes",
+            description = "HU024: solo cambia el monto limite; el mes se mantiene. Devuelve "
+                    + "lo gastado y el porcentaje utilizado recalculados con el nuevo limite")
+    @APIResponse(responseCode = "200", description = "Presupuesto actualizado")
+    @APIResponse(responseCode = "400", description = "Monto o mes invalidos")
+    @APIResponse(responseCode = "404", description = "El mes no tiene presupuesto")
+    @APIResponse(responseCode = "409", description = "El mes del presupuesto ya termino")
+    public PresupuestoRespuestaDto actualizar(
+            @Parameter(description = "Mes del presupuesto en formato AAAA-MM")
+            @PathParam("mes")
+            @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])", message = "El mes debe tener el formato AAAA-MM")
+            String mes,
+            @Valid ActualizarPresupuestoDto dto) {
+        return PresupuestoRespuestaDto.desde(servicio.actualizar(
+                usuarioActual.id(), YearMonth.parse(mes), dto.montoLimite()));
     }
 
     @GET

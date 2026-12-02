@@ -4,6 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 /// Los montos se interpretan con los mismos separadores con que la app los
 /// muestra: en COP el punto separa miles ("$ 1.200.000").
 void main() {
+  test('formatoEditable se vuelve a interpretar como el mismo monto', () {
+    expect(Moneda.cop.formatoEditable(1500000), '1.500.000');
+    expect(Moneda.cop.formatoEditable(1500000.5), '1.500.000,5');
+    for (final moneda in Moneda.values) {
+      for (final monto in [1500.0, 1200000.0, 987654.25]) {
+        expect(
+          moneda.interpretar(moneda.formatoEditable(monto)),
+          monto,
+          reason: '${moneda.codigo} $monto',
+        );
+      }
+    }
+  });
+
   group('COP (miles con punto, decimales con coma)', () {
     const cop = Moneda.cop;
 

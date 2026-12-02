@@ -106,6 +106,20 @@ class _ListaMetasAhorroPantallaState extends State<ListaMetasAhorroPantalla> {
     }
   }
 
+  /// HU020: abre el formulario con los datos actuales de la meta.
+  Future<void> _editarMeta(MetaAhorro meta) async {
+    final actualizada = await Navigator.push<MetaAhorro>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormularioMetaAhorroPantalla(meta: meta),
+      ),
+    );
+    if (actualizada == null || !mounted) return;
+
+    _mostrarMensaje(FormularioMetaAhorroPantalla.mensajeGuardada(actualizada));
+    await _cargarMetas();
+  }
+
   Future<void> _eliminarMeta(MetaAhorro meta) async {
     final confirmar = await showDialog<bool>(
       context: context,
@@ -232,6 +246,11 @@ class _ListaMetasAhorroPantallaState extends State<ListaMetasAhorroPantalla> {
                     style: TextButton.styleFrom(foregroundColor: ColoresZenfi.negativo),
                     icon: const Icon(Icons.delete_outline),
                     label: const Text('Eliminar'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => _editarMeta(meta),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Editar'),
                   ),
                   TextButton.icon(
                     onPressed: () => _abrirDetalle(meta),

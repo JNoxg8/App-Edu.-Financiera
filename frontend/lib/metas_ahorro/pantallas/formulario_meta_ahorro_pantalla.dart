@@ -8,11 +8,24 @@ import '../modelo/meta_ahorro.dart';
 import '../servicio/meta_ahorro_servicio.dart';
 import '../../comun/tema.dart';
 
-/// Pantalla de creación de metas de ahorro (HU003).
+/// Pantalla de creación (HU003) y modificación (HU020) de metas de ahorro.
+///
+/// Con [meta] abre en modo edición: muestra los datos actuales, oculta el
+/// monto inicial (ya es un aporte y los aportes no se modifican) y al
+/// guardar cierra la pantalla devolviendo la meta actualizada.
 class FormularioMetaAhorroPantalla extends StatefulWidget {
   final MetaAhorroServicio? servicio;
+  final MetaAhorro? meta;
 
-  const FormularioMetaAhorroPantalla({super.key, this.servicio});
+  const FormularioMetaAhorroPantalla({super.key, this.servicio, this.meta});
+
+  bool get esEdicion => meta != null;
+
+  /// Mensaje de éxito de HU020, que muestra la pantalla a la que se vuelve.
+  /// Avisa si al bajar el objetivo la meta quedó cumplida.
+  static String mensajeGuardada(MetaAhorro meta) => meta.estado == 'COMPLETADA'
+      ? 'Cambios guardados. ¡Con lo que ya ahorraste, la meta quedó cumplida!'
+      : 'Cambios guardados correctamente.';
 
   @override
   State<FormularioMetaAhorroPantalla> createState() =>
@@ -31,6 +44,23 @@ class _FormularioMetaAhorroPantallaState
   DateTime? _fechaLimite;
   bool _guardando = false;
   MetaAhorro? _creada;
+
+  /// Error de la fecha límite, mostrado debajo del campo (no es un
+  /// TextFormField, así que el Form no lo valida solo).
+  String? _errorFecha;
+
+  @override
+  void initState() {
+    super.initState();
+    final meta = widget.meta;
+    if (meta != null) {
+      _nombre.text = meta.nombre;
+      // Con separador de miles, igual que la app muestra los montos
+      _objetivo.text = NumberFormat.decimalPattern('es_CO')
+          .format(meta.montoObjetivo);
+      _fechaLimite = meta.fechaLimite;
+    }
+  }
 
   final _moneda = NumberFormat.currency(
     locale: 'es_CO',
@@ -52,16 +82,26 @@ class _FormularioMetaAhorroPantallaState
 
   Future<void> _elegirFecha() async {
     final hoy = DateUtils.dateOnly(DateTime.now());
+    // showDatePicker exige que initialDate no sea anterior a firstDate: la
+    // fecha de una meta vencida que se está editando no sirve como inicial.
+    final actual = _fechaLimite;
     final fecha = await showDatePicker(
       context: context,
-      initialDate: _fechaLimite ?? hoy.add(const Duration(days: 30)),
+      initialDate: actual != null && actual.isAfter(hoy)
+          ? actual
+          : hoy.add(const Duration(days: 30)),
       firstDate: hoy.add(const Duration(days: 1)),
       lastDate: DateTime(hoy.year + 30, hoy.month, hoy.day),
       helpText: 'Selecciona la fecha límite',
       cancelText: 'Cancelar',
       confirmText: 'Aceptar',
     );
-    if (fecha != null && mounted) setState(() => _fechaLimite = fecha);
+    if (fecha != null && mounted) {
+      setState(() {
+        _fechaLimite = fecha;
+        _errorFecha = null;
+      });
+    }
   }
 
   void _mensaje(String texto, {bool error = false}) {
@@ -76,15 +116,26 @@ class _FormularioMetaAhorroPantallaState
 
   Future<void> _guardar() async {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
-    if (_fechaLimite == null ||
-        !DateUtils.dateOnly(_fechaLimite!)
-            .isAfter(DateUtils.dateOnly(DateTime.now()))) {
-      _mensaje('Selecciona una fecha límite posterior a hoy.', error: true);
+    final fechaValida =
+        _fechaLimite != null &&
+        DateUtils.dateOnly(_fechaLimite!)
+            .isAfter(DateUtils.dateOnly(DateTime.now()));
+    setState(
+      () => _errorFecha = fechaValida
+          ? null
+          : 'Selecciona una fecha límite posterior a hoy',
+    );
+    // Se validan todos los campos antes de salir, para que cada uno muestre
+    // su error a la vez.
+    if (!_formKey.currentState!.validate() || !fechaValida) return;
+
+    final objetivo = _numero(_objetivo.text)!;
+
+    if (widget.esEdicion) {
+      await _guardarCambios(objetivo);
       return;
     }
 
-    final objetivo = _numero(_objetivo.text)!;
     final inicial = _numero(_inicial.text)!;
     if (inicial >= objetivo) {
       _mensaje(
@@ -124,26 +175,51 @@ class _FormularioMetaAhorroPantallaState
     }
   }
 
+  /// HU020: guarda los cambios y vuelve al detalle con la meta actualizada.
+  /// El mensaje de éxito lo muestra el detalle, que es la pantalla que queda.
+  Future<void> _guardarCambios(double objetivo) async {
+    setState(() => _guardando = true);
+    try {
+      final actualizada = await _servicio.actualizar(
+        id: widget.meta!.id,
+        nombre: _nombre.text,
+        montoObjetivo: objetivo,
+        fechaLimite: _fechaLimite!,
+      );
+      CambiosFinancieros.notificar();
+      if (mounted) Navigator.pop(context, actualizada);
+    } on ApiException catch (e) {
+      _mensaje(e.toString(), error: true);
+    } catch (_) {
+      _mensaje('No se pudo conectar con el servidor.', error: true);
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final edicion = widget.esEdicion;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Metas de ahorro'),
+        title: Text(edicion ? 'Editar meta' : 'Metas de ahorro'),
         actions: [
-          IconButton(
-            onPressed: _guardando
-                ? null
-                : () => setState(() {
-                    _nombre.clear();
-                    _objetivo.clear();
-                    _inicial.text = '0';
-                    _fechaLimite = null;
-                    _creada = null;
-                  }),
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Limpiar formulario',
-          ),
+          if (!edicion)
+            IconButton(
+              onPressed: _guardando
+                  ? null
+                  : () => setState(() {
+                      _nombre.clear();
+                      _objetivo.clear();
+                      _inicial.text = '0';
+                      _fechaLimite = null;
+                      _errorFecha = null;
+                      _creada = null;
+                    }),
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Limpiar formulario',
+            ),
         ],
       ),
       body: SafeArea(
@@ -163,14 +239,17 @@ class _FormularioMetaAhorroPantallaState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Define tu próxima meta',
+                      edicion ? 'Ajusta tu meta' : 'Define tu próxima meta',
                       style: tema.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Establece cuánto quieres ahorrar y para cuándo.',
+                      edicion
+                          ? 'Tus aportes no cambian: el avance y el estado '
+                                'se recalculan con los nuevos datos.'
+                          : 'Establece cuánto quieres ahorrar y para cuándo.',
                       style: tema.textTheme.bodyMedium,
                     ),
                   ],
@@ -226,39 +305,42 @@ class _FormularioMetaAhorroPantallaState
                       return null;
                     },
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _inicial,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  if (!edicion) ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _inicial,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Monto inicial',
+                        helperText: 'Puedes comenzar con \$0',
+                        prefixText: r'$ ',
+                        prefixIcon: Icon(Icons.savings_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return 'El monto inicial es obligatorio';
+                        }
+                        final n = _numero(v);
+                        if (n == null || n < 0) {
+                          return 'El monto inicial no puede ser negativo';
+                        }
+                        return null;
+                      },
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Monto inicial',
-                      helperText: 'Puedes comenzar con \$0',
-                      prefixText: r'$ ',
-                      prefixIcon: Icon(Icons.savings_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) {
-                        return 'El monto inicial es obligatorio';
-                      }
-                      final n = _numero(v);
-                      if (n == null || n < 0) {
-                        return 'El monto inicial no puede ser negativo';
-                      }
-                      return null;
-                    },
-                  ),
+                  ],
                   const SizedBox(height: 12),
                   InkWell(
                     onTap: _guardando ? null : _elegirFecha,
                     borderRadius: BorderRadius.circular(4),
                     child: InputDecorator(
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Fecha límite',
-                        prefixIcon: Icon(Icons.calendar_month_outlined),
-                        border: OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.calendar_month_outlined),
+                        border: const OutlineInputBorder(),
+                        errorText: _errorFecha,
                       ),
                       child: Text(
                         _fechaLimite == null
@@ -279,7 +361,11 @@ class _FormularioMetaAhorroPantallaState
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save_outlined),
-                      label: Text(_guardando ? 'Guardando...' : 'Crear meta'),
+                      label: Text(
+                        _guardando
+                            ? 'Guardando...'
+                            : (edicion ? 'Guardar cambios' : 'Crear meta'),
+                      ),
                     ),
                   ),
                 ],

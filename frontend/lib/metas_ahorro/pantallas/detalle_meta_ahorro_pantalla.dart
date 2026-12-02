@@ -8,6 +8,7 @@ import '../modelo/meta_ahorro.dart';
 import '../modelo/aporte_meta_ahorro.dart';
 import '../servicio/aporte_meta_ahorro_servicio.dart';
 import '../servicio/meta_ahorro_servicio.dart';
+import 'formulario_meta_ahorro_pantalla.dart';
 import '../modelo/recordatorio_meta.dart';
 import '../servicio/recordatorio_meta_servicio.dart';
 import '../../comun/tema.dart';
@@ -349,6 +350,22 @@ class _DetalleMetaAhorroPantallaState extends State<DetalleMetaAhorroPantalla> {
         .showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
+  /// HU020: abre el formulario con los datos actuales y, al volver, muestra
+  /// la meta recalculada (avance y estado) y recarga sus aportes.
+  Future<void> _editarMeta() async {
+    final actualizada = await Navigator.push<MetaAhorro>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormularioMetaAhorroPantalla(meta: _meta ?? widget.meta),
+      ),
+    );
+    if (actualizada == null || !mounted) return;
+
+    setState(() => _meta = actualizada);
+    _mostrarMensaje(FormularioMetaAhorroPantalla.mensajeGuardada(actualizada));
+    await _cargarDatos();
+  }
+
   Widget _construirConfiguracionRecordatorio() {
     if (_cargandoRecordatorio) {
       return const Card(
@@ -566,6 +583,11 @@ class _DetalleMetaAhorroPantallaState extends State<DetalleMetaAhorroPantalla> {
             onPressed: _cargando || _procesando ? null : _cargarDatos,
             icon: const Icon(Icons.refresh),
             tooltip: 'Actualizar',
+          ),
+          IconButton(
+            onPressed: _cargando || _procesando ? null : _editarMeta,
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Editar meta',
           ),
           IconButton(
             onPressed: _procesando ? null : _eliminarMeta,

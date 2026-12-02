@@ -59,6 +59,25 @@ class MetaAhorroTest {
     }
 
     @Test
+    @DisplayName("HU020: al modificar, si lo ahorrado alcanza el nuevo objetivo queda COMPLETADA")
+    void modificarCompleta() {
+        MetaAhorro meta = meta("700", HOY.plusMonths(1));
+        meta.modificar("Viaje corto", new BigDecimal("700"), HOY.plusMonths(2), HOY);
+        assertEquals(MetaAhorro.COMPLETADA, meta.getEstado());
+        assertEquals("Viaje corto", meta.getNombre());
+        assertEquals(new BigDecimal("700"), meta.getMontoAcumulado());
+    }
+
+    @Test
+    @DisplayName("HU020: una meta vencida con una fecha nueva vuelve a ACTIVA")
+    void modificarReactivaVencida() {
+        MetaAhorro meta = meta("300", HOY.minusDays(3));
+        meta.recalcularEstado(HOY);
+        meta.modificar("Viaje", new BigDecimal("1000"), HOY.plusMonths(1), HOY);
+        assertEquals(MetaAhorro.ACTIVA, meta.getEstado());
+    }
+
+    @Test
     @DisplayName("Una meta completada vuelve a ACTIVA si el acumulado baja antes de la fecha limite")
     void vuelveActiva() {
         MetaAhorro meta = meta("1000", HOY.plusDays(5));

@@ -9,6 +9,7 @@ import edu.ucentral.zenfi.metasahorro.dominio.modelo.MetaAhorro;
 import edu.ucentral.zenfi.metasahorro.dominio.modelo.AporteMetaAhorro;
 import edu.ucentral.zenfi.metasahorro.dominio.repositorio.MetaAhorroRepositorio;
 import edu.ucentral.zenfi.metasahorro.dominio.repositorio.AporteMetaAhorroRepositorio;
+import edu.ucentral.zenfi.metasahorro.infraestructura.dto.ActualizarMetaAhorroRequest;
 import edu.ucentral.zenfi.metasahorro.infraestructura.dto.CrearMetaAhorroRequest;
 import edu.ucentral.zenfi.metasahorro.infraestructura.dto.MetaAhorroResponse;
 import edu.ucentral.zenfi.notificaciones.aplicacion.RecordatorioMetaServicio;
@@ -102,6 +103,35 @@ public class MetaAhorroServicio {
         return metas.stream()
                 .map(this::convertirRespuesta)
                 .toList();
+    }
+
+    /**
+     * HU020 (RQ-20): modificar nombre, monto objetivo y fecha limite.
+     *
+     * La meta se lee bloqueada: un aporte simultaneo espera a que termine
+     * la modificacion, y el estado se recalcula con el acumulado al dia.
+     * La entidad esta administrada por Hibernate, asi que los cambios se
+     * guardan solos al terminar la transaccion.
+     */
+    @Transactional
+    public MetaAhorroResponse actualizar(Long usuarioId, Long id,
+                                         ActualizarMetaAhorroRequest request) {
+
+        MetaAhorro meta = repositorio.buscarPorIdParaActualizar(id)
+                .filter(m -> m.perteneceA(usuarioId))
+                .orElseThrow(() ->
+                        new RecursoNoEncontradoException("No se encontró la meta de ahorro"));
+
+        LocalDate hoy = LocalDate.now();
+        if (!request.fechaLimite().isAfter(hoy)) {
+            throw new ReglaNegocioException(
+                    "La fecha límite debe ser posterior a la fecha actual");
+        }
+
+        meta.modificar(request.nombre(), request.montoObjetivo(),
+                request.fechaLimite(), hoy);
+
+        return convertirRespuesta(meta);
     }
 
     @Transactional

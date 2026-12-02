@@ -2,6 +2,7 @@
 package edu.ucentral.zenfi.metasahorro.infraestructura.recurso;
 
 import edu.ucentral.zenfi.metasahorro.aplicacion.MetaAhorroServicio;
+import edu.ucentral.zenfi.metasahorro.infraestructura.dto.ActualizarMetaAhorroRequest;
 import edu.ucentral.zenfi.metasahorro.infraestructura.dto.CrearMetaAhorroRequest;
 import edu.ucentral.zenfi.metasahorro.infraestructura.dto.MetaAhorroResponse;
 
@@ -11,6 +12,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -59,6 +61,18 @@ public class MetaAhorroRecurso {
     )
     public List<MetaAhorroResponse> listar() {
         return servicio.listar(usuarioActual.id());
+    }
+
+    @PUT
+    @Path("/{id}")
+    @Operation(
+            summary = "Modificar meta de ahorro",
+            description = "HU020: cambia nombre, monto objetivo y fecha limite. "
+                    + "Los aportes no se modifican; el estado se recalcula."
+    )
+    public MetaAhorroResponse actualizar(@PathParam("id") Long id,
+                                         @Valid ActualizarMetaAhorroRequest request) {
+        return servicio.actualizar(usuarioActual.id(), id, request);
     }
 
     @DELETE

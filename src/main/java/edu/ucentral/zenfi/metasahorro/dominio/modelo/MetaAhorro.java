@@ -85,6 +85,21 @@ public class MetaAhorro {
         }
     }
 
+    /**
+     * HU020: cambia los datos editables de la meta. El acumulado y los
+     * aportes no se tocan; el estado se recalcula con el nuevo objetivo y la
+     * nueva fecha, asi que si lo ahorrado ya alcanza el nuevo objetivo la
+     * meta queda COMPLETADA, y una meta vencida con fecha nueva vuelve a
+     * estar ACTIVA.
+     */
+    public void modificar(String nombre, BigDecimal montoObjetivo,
+                          LocalDate fechaLimite, LocalDate hoy) {
+        this.nombre = nombre;
+        this.montoObjetivo = montoObjetivo;
+        this.fechaLimite = fechaLimite;
+        recalcularEstado(hoy);
+    }
+
     public Long getId() {
         return id;
     }

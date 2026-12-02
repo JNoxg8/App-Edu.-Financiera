@@ -118,6 +118,48 @@ class PresupuestoTest {
         assertTrue(estado.excedido());
     }
 
+    // ------------------------------------------------------------------
+    // Modificar el monto limite (HU024)
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("HU024: el nuevo limite conserva id, dueno y mes, y recalcula el porcentaje")
+    void modificarLimite() {
+        Presupuesto original = new Presupuesto(7L, 1L, OCTUBRE, new BigDecimal("1000000.00"));
+        BigDecimal gastado = new BigDecimal("900000");
+
+        Presupuesto modificado = original.conMontoLimite(new BigDecimal("1500000"), OCTUBRE);
+
+        assertEquals(7L, modificado.getId());
+        assertEquals(1L, modificado.getUsuarioId());
+        assertEquals(OCTUBRE, modificado.getMes());
+        assertEquals(new BigDecimal("1500000.00"), modificado.getMontoLimite());
+        // Ejemplo de RQ-24: con 900.000 gastados pasa del 90 % al 60 %
+        assertEquals(new BigDecimal("90.00"), original.estado(gastado).porcentajeUtilizado());
+        assertEquals(new BigDecimal("60.00"), modificado.estado(gastado).porcentajeUtilizado());
+    }
+
+    @Test
+    @DisplayName("HU024: un limite vacio, en cero o negativo se rechaza")
+    void modificarLimiteInvalido() {
+        Presupuesto original = presupuesto("1000000");
+
+        assertThrows(ReglaNegocioException.class, () -> original.conMontoLimite(null, OCTUBRE));
+        assertThrows(ReglaNegocioException.class,
+                () -> original.conMontoLimite(BigDecimal.ZERO, OCTUBRE));
+        assertThrows(ReglaNegocioException.class,
+                () -> original.conMontoLimite(new BigDecimal("-5"), OCTUBRE));
+    }
+
+    @Test
+    @DisplayName("HU024: el presupuesto de un mes que ya termino no se modifica")
+    void modificarMesPasado() {
+        Presupuesto deOctubre = presupuesto("1000000");
+
+        assertThrows(ReglaNegocioException.class,
+                () -> deOctubre.conMontoLimite(new BigDecimal("2000000"), OCTUBRE.plusMonths(1)));
+    }
+
     @Test
     @DisplayName("El porcentaje se redondea a 2 decimales (HALF_UP)")
     void redondeo() {

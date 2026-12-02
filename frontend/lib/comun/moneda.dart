@@ -32,6 +32,14 @@ enum Moneda {
         customPattern: _patron,
       );
 
+  /// Monto para prellenar un campo de texto al editar: con los separadores
+  /// de esta moneda y sin símbolo, de modo que [interpretar] lo lea igual.
+  /// No redondea: COP muestra 0 decimales, pero si el monto guardado tiene
+  /// centavos se conservan, para no cambiar el valor sin que el usuario lo
+  /// note al guardar.
+  String formatoEditable(double monto) =>
+      NumberFormat.decimalPattern(_locale).format(monto);
+
   static Moneda desdeCodigo(String codigo) => Moneda.values.firstWhere(
         (m) => m.codigo == codigo,
         orElse: () => throw ArgumentError('Moneda desconocida: $codigo'),

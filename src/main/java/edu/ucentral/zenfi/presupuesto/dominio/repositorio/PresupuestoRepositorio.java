@@ -16,4 +16,7 @@ public interface PresupuestoRepositorio {
     boolean existe(Long usuarioId, YearMonth mes);
 
     Presupuesto guardar(Presupuesto presupuesto);
+
+    /** HU024: guarda el nuevo monto limite de un presupuesto existente. */
+    Presupuesto actualizar(Presupuesto presupuesto);
 }

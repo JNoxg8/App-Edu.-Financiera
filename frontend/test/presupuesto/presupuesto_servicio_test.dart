@@ -151,4 +151,50 @@ void main() {
       );
     });
   });
+
+  group('HU024 modificar el monto limite', () {
+    test('actualizar hace PUT /presupuestos/{mes} solo con el monto', () async {
+      late http.Request peticion;
+      final servicio = PresupuestoServicio(
+        cliente: MockClient((p) async {
+          peticion = p;
+          return http.Response(
+              jsonEncode({
+                ...presupuestoJson,
+                'montoLimite': 1500000.00,
+                'porcentajeUtilizado': 50.00,
+                'disponible': 750000.00,
+              }),
+              200,
+              headers: cabeceras);
+        }),
+      );
+
+      final actualizado =
+          await servicio.actualizar(mes: '2026-10', montoLimite: 1500000);
+
+      expect(peticion.method, 'PUT');
+      expect(peticion.url.toString(),
+          '${ApiConfig.baseUrl}/presupuestos/2026-10');
+      expect(jsonDecode(peticion.body), {'montoLimite': 1500000});
+      expect(actualizado.montoLimite, 1500000);
+      expect(actualizado.porcentajeUtilizado, 50);
+    });
+
+    test('un mes que ya termino (409) es un error con el mensaje del backend',
+        () async {
+      const mensaje = 'No se puede modificar el presupuesto de 2026-09';
+      final servicio = PresupuestoServicio(
+        cliente: MockClient((_) async => http.Response(
+            errorApi(409, mensaje, 'NEG-409'), 409,
+            headers: cabeceras)),
+      );
+
+      expect(
+        () => servicio.actualizar(mes: '2026-09', montoLimite: 1000),
+        throwsA(isA<ApiException>()
+            .having((e) => e.mensaje, 'mensaje', mensaje)),
+      );
+    });
+  });
 }

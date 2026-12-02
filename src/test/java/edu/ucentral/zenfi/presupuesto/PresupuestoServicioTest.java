@@ -112,4 +112,30 @@ class PresupuestoServicioTest {
         assertEquals(new BigDecimal("115.00"), despues.porcentajeUtilizado());
         assertEquals(true, despues.excedido());
     }
+
+    @Test
+    @DisplayName("HU024: actualizar guarda el nuevo limite y recalcula el porcentaje")
+    void actualizarLimite() {
+        Presupuesto guardado = new Presupuesto(7L, 1L, MES_ACTUAL, new BigDecimal("1000000.00"));
+        Mockito.when(repositorio.buscarPorMes(1L, MES_ACTUAL)).thenReturn(Optional.of(guardado));
+        Mockito.when(repositorio.actualizar(any(Presupuesto.class)))
+                .thenAnswer(invocacion -> invocacion.getArgument(0));
+        Mockito.when(gastos.totalGastos(1L, MES_ACTUAL)).thenReturn(new BigDecimal("900000"));
+
+        EstadoPresupuesto estado = servicio.actualizar(1L, MES_ACTUAL, new BigDecimal("1500000"));
+
+        assertEquals(new BigDecimal("1500000.00"), estado.presupuesto().getMontoLimite());
+        assertEquals(new BigDecimal("60.00"), estado.porcentajeUtilizado());
+        verify(repositorio, times(1)).actualizar(any(Presupuesto.class));
+    }
+
+    @Test
+    @DisplayName("HU024: actualizar un mes sin presupuesto lanza 404 y no guarda nada")
+    void actualizarInexistente() {
+        Mockito.when(repositorio.buscarPorMes(1L, MES_ACTUAL)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNoEncontradoException.class,
+                () -> servicio.actualizar(1L, MES_ACTUAL, new BigDecimal("1500000")));
+        verify(repositorio, never()).actualizar(any(Presupuesto.class));
+    }
 }

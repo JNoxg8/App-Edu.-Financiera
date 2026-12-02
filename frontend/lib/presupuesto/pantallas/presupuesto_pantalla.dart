@@ -65,22 +65,29 @@ class _PresupuestoPantallaState extends State<PresupuestoPantalla> {
     });
   }
 
-  Future<void> _abrirFormulario() async {
+  /// Crea el presupuesto del mes o, con [existente], modifica su monto
+  /// límite (HU024).
+  Future<void> _abrirFormulario({Presupuesto? existente}) async {
     final guardado = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => FormularioPresupuestoPantalla(
           mesInicial: _mes,
           moneda: widget.moneda,
+          presupuesto: existente,
         ),
       ),
     );
     if (guardado == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: const Text('Presupuesto guardado'),
+        content: Text(existente == null
+            ? 'Presupuesto guardado'
+            : 'Presupuesto actualizado correctamente'),
         backgroundColor: ColoresZenfi.positivo,
       ));
-      _recargar();
+      // Avisa a las otras pestañas (el panel muestra el presupuesto del mes).
+      // Esta pantalla también escucha el aviso, así que se recarga sola.
+      CambiosFinancieros.notificar();
     }
   }
 
@@ -139,6 +146,10 @@ class _PresupuestoPantallaState extends State<PresupuestoPantalla> {
                         _TarjetaPresupuesto(
                           presupuesto: presupuesto,
                           formato: _formato,
+                          // El de un mes que ya terminó no se modifica
+                          onModificar: esMesPasado(_mes)
+                              ? null
+                              : () => _abrirFormulario(existente: presupuesto),
                         )
                       else
                         _SinPresupuesto(
@@ -206,7 +217,14 @@ class _TarjetaPresupuesto extends StatelessWidget {
   final Presupuesto presupuesto;
   final NumberFormat formato;
 
-  const _TarjetaPresupuesto({required this.presupuesto, required this.formato});
+  /// HU024: null si el presupuesto no se puede modificar (mes pasado).
+  final VoidCallback? onModificar;
+
+  const _TarjetaPresupuesto({
+    required this.presupuesto,
+    required this.formato,
+    this.onModificar,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -316,6 +334,15 @@ class _TarjetaPresupuesto extends StatelessWidget {
                 ),
               ],
             ),
+            if (onModificar != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: onModificar,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Modificar límite'),
+                ),
+              ),
           ],
         ),
       ),

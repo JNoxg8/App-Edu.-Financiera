@@ -8,6 +8,7 @@ import edu.ucentral.zenfi.perfil.dominio.modelo.Perfil;
 import edu.ucentral.zenfi.perfil.dominio.repositorio.PerfilRepositorio;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 /** Casos de uso del perfil (HU001). */
 @ApplicationScoped
@@ -38,5 +39,16 @@ public class PerfilServicio {
         }
         Perfil perfil = Perfil.crear(id, nombre, moneda, nivel);
         return repositorio.guardar(perfil);
+    }
+
+    /**
+     * HU013: actualiza nombre, moneda y nivel. Si el perfil aun no existe
+     * responde 404 (primero hay que crearlo con HU001).
+     */
+    @Transactional
+    public Perfil actualizar(Long id, String nombre, Moneda moneda,
+                             NivelConocimiento nivel) {
+        Perfil actualizado = obtener(id).modificar(nombre, moneda, nivel);
+        return repositorio.actualizar(actualizado);
     }
 }

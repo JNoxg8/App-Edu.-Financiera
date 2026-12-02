@@ -5,6 +5,7 @@ import '../../comun/moneda.dart';
 import '../modelo/perfil.dart';
 import '../servicio/perfil_servicio.dart';
 import '../../comun/tema.dart';
+import 'campos_perfil.dart';
 
 /// HU001: formulario de creacion de perfil.
 ///
@@ -143,42 +144,8 @@ class _CrearPerfilPantallaState extends State<CrearPerfilPantalla> {
                     ?.copyWith(color: tema.colorScheme.outline),
               ),
               const SizedBox(height: 8),
-              FormField<Moneda>(
-                validator: (valor) =>
-                    valor == null ? 'Selecciona una moneda' : null,
-                builder: (campo) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SegmentedButton<Moneda>(
-                      emptySelectionAllowed: true,
-                      segments: Moneda.values
-                          .map((m) => ButtonSegment<Moneda>(
-                                value: m,
-                                label: Text(m.codigo),
-                              ))
-                          .toList(),
-                      selected: campo.value == null
-                          ? <Moneda>{}
-                          : {campo.value!},
-                      onSelectionChanged: (seleccion) {
-                        final elegida =
-                            seleccion.isEmpty ? null : seleccion.first;
-                        campo.didChange(elegida);
-                        setState(() => _moneda = elegida);
-                      },
-                    ),
-                    if (campo.value != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          '${campo.value!.nombre} · Ejemplo: '
-                          '${campo.value!.formato.format(1500000)}',
-                          style: tema.textTheme.bodySmall,
-                        ),
-                      ),
-                    _ErrorDeCampo(campo.errorText),
-                  ],
-                ),
+              CampoMoneda(
+                onCambio: (elegida) => setState(() => _moneda = elegida),
               ),
               const SizedBox(height: 20),
 
@@ -186,37 +153,8 @@ class _CrearPerfilPantallaState extends State<CrearPerfilPantalla> {
               Text('Nivel de conocimiento financiero',
                   style: tema.textTheme.titleSmall),
               const SizedBox(height: 8),
-              FormField<NivelConocimiento>(
-                validator: (valor) =>
-                    valor == null ? 'Selecciona tu nivel de conocimiento' : null,
-                builder: (campo) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final nivel in NivelConocimiento.values)
-                      Card(
-                        color: campo.value == nivel
-                            ? tema.colorScheme.primaryContainer
-                            : null,
-                        child: ListTile(
-                          title: Text(nivel.nombre),
-                          subtitle: Text(nivel.descripcion),
-                          trailing: Icon(
-                            campo.value == nivel
-                                ? Icons.check_circle
-                                : Icons.circle_outlined,
-                            color: campo.value == nivel
-                                ? tema.colorScheme.primary
-                                : null,
-                          ),
-                          onTap: () {
-                            campo.didChange(nivel);
-                            setState(() => _nivel = nivel);
-                          },
-                        ),
-                      ),
-                    _ErrorDeCampo(campo.errorText),
-                  ],
-                ),
+              CampoNivel(
+                onCambio: (nivel) => setState(() => _nivel = nivel),
               ),
               const SizedBox(height: 24),
 
@@ -235,26 +173,6 @@ class _CrearPerfilPantallaState extends State<CrearPerfilPantalla> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Muestra el error de un FormField con el mismo estilo de los TextFormField.
-class _ErrorDeCampo extends StatelessWidget {
-  final String? texto;
-
-  const _ErrorDeCampo(this.texto);
-
-  @override
-  Widget build(BuildContext context) {
-    if (texto == null) return const SizedBox.shrink();
-    final tema = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 6, left: 12),
-      child: Text(
-        texto!,
-        style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.error),
       ),
     );
   }

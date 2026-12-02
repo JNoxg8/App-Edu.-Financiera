@@ -39,6 +39,29 @@ public class Perfil {
      */
     public static Perfil crear(Long id, String nombre, Moneda moneda,
                                NivelConocimiento nivel) {
+        String nombreLimpio = validar(nombre, moneda, nivel);
+        return new Perfil(id, nombreLimpio, moneda, nivel, LocalDateTime.now());
+    }
+
+    /**
+     * HU013: el perfil con los datos nuevos, validados con las mismas reglas
+     * de HU001. Conserva el id y la fecha de creacion.
+     *
+     * El perfil es inmutable: en lugar de cambiar este objeto se devuelve
+     * uno nuevo, asi nadie que tenga una referencia al anterior lo ve
+     * cambiar a medias si la validacion falla.
+     *
+     * Cambiar el nivel no toca el progreso educativo: ese progreso se
+     * guardara aparte (modulo educativo), no dentro del perfil.
+     */
+    public Perfil modificar(String nuevoNombre, Moneda nuevaMoneda,
+                            NivelConocimiento nuevoNivel) {
+        String nombreLimpio = validar(nuevoNombre, nuevaMoneda, nuevoNivel);
+        return new Perfil(id, nombreLimpio, nuevaMoneda, nuevoNivel, fechaCreacion);
+    }
+
+    /** Reglas comunes de HU001 y HU013. Devuelve el nombre sin espacios sobrantes. */
+    private static String validar(String nombre, Moneda moneda, NivelConocimiento nivel) {
         if (nombre == null || nombre.isBlank()) {
             throw new ReglaNegocioException("El nombre del perfil es obligatorio");
         }
@@ -53,7 +76,7 @@ public class Perfil {
         if (nivel == null) {
             throw new ReglaNegocioException("Debe seleccionar un nivel de conocimiento");
         }
-        return new Perfil(id, nombreLimpio, moneda, nivel, LocalDateTime.now());
+        return nombreLimpio;
     }
 
     public Long getId() {

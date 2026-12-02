@@ -2,6 +2,7 @@ package edu.ucentral.zenfi.perfil.infraestructura;
 
 import edu.ucentral.zenfi.perfil.aplicacion.PerfilServicio;
 import edu.ucentral.zenfi.perfil.dominio.modelo.Perfil;
+import edu.ucentral.zenfi.perfil.infraestructura.dto.ActualizarPerfilDto;
 import edu.ucentral.zenfi.perfil.infraestructura.dto.CrearPerfilDto;
 import edu.ucentral.zenfi.perfil.infraestructura.dto.PerfilRespuestaDto;
 import jakarta.inject.Inject;
@@ -9,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
@@ -28,7 +30,7 @@ import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement
 @Path("/perfil")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
-@Tag(name = "Perfil", description = "HU001: crear perfil")
+@Tag(name = "Perfil", description = "HU001: crear perfil; HU013: consultar y actualizar")
 @SecurityRequirement(name = "token")
 public class PerfilRecurso {
 
@@ -61,5 +63,17 @@ public class PerfilRecurso {
         return Response.status(Response.Status.CREATED)
                 .entity(PerfilRespuestaDto.desde(perfil))
                 .build();
+    }
+
+    @PUT
+    @Operation(summary = "Actualizar el perfil",
+            description = "HU013: cambia nombre, moneda de preferencia y nivel de conocimiento")
+    @APIResponse(responseCode = "200", description = "Perfil actualizado")
+    @APIResponse(responseCode = "400", description = "Datos incompletos o invalidos")
+    @APIResponse(responseCode = "404", description = "El perfil aun no ha sido creado")
+    public PerfilRespuestaDto actualizar(@Valid ActualizarPerfilDto dto) {
+        Perfil perfil = servicio.actualizar(
+                usuarioActual.id(), dto.nombre(), dto.moneda(), dto.nivel());
+        return PerfilRespuestaDto.desde(perfil);
     }
 }

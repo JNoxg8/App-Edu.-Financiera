@@ -35,8 +35,14 @@ public final class Sesiones {
     }
 
     public static void usar(String correo) {
+        String token = token(correo);
+        // RequestSpecBuilder parte de la RestAssured.requestSpecification
+        // vigente: sin limpiarla, al cambiar de cuenta se sumaria el token de
+        // la anterior, la peticion llevaria dos encabezados Authorization y
+        // el servidor responderia 401.
+        RestAssured.requestSpecification = null;
         RestAssured.requestSpecification = new RequestSpecBuilder()
-                .addHeader("Authorization", "Bearer " + token(correo))
+                .addHeader("Authorization", "Bearer " + token)
                 .build();
     }
 

@@ -8,6 +8,8 @@ import '../../comun/moneda.dart';
 import '../../comun/tema.dart';
 import '../../presupuesto/modelo/mes.dart';
 import '../../presupuesto/modelo/presupuesto.dart';
+import '../../recomendaciones/servicio/recomendacion_servicio.dart';
+import '../../recomendaciones/widgets/tarjeta_recomendaciones.dart';
 import '../modelo/panel_principal.dart';
 import '../servicio/panel_servicio.dart';
 
@@ -24,7 +26,15 @@ class PanelPantalla extends StatefulWidget {
   /// Se puede inyectar para las pruebas (con un MockClient adentro).
   final PanelServicio? servicio;
 
-  const PanelPantalla({super.key, this.moneda = Moneda.cop, this.servicio});
+  /// Servicio de la tarjeta de recomendaciones (HU012), para las pruebas.
+  final RecomendacionServicio? recomendaciones;
+
+  const PanelPantalla({
+    super.key,
+    this.moneda = Moneda.cop,
+    this.servicio,
+    this.recomendaciones,
+  });
 
   @override
   State<PanelPantalla> createState() => _PanelPantallaState();
@@ -110,6 +120,8 @@ class _PanelPantallaState extends State<PanelPantalla> {
               padding: const EdgeInsets.only(top: 4, bottom: 24),
               children: [
                 _Balance(panel: panel, formato: _formato),
+                // HU012: solo aparece si hay alguna recomendación
+                TarjetaRecomendaciones(servicio: widget.recomendaciones),
                 _PresupuestoDelMes(
                     presupuesto: panel.presupuesto, mes: mes, formato: _formato),
                 _GastosDelMes(panel: panel, mes: mes, formato: _formato),

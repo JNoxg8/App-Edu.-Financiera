@@ -1,5 +1,5 @@
 ﻿import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, kIsWeb, TargetPlatform;
+    show defaultTargetPlatform, kIsWeb, TargetPlatform, visibleForTesting;
 
 /// Centraliza la URL del backend en un solo lugar.
 ///
@@ -31,7 +31,27 @@ class ApiConfig {
   static const String _backend =
       String.fromEnvironment('BACKEND', defaultValue: 'render');
 
-  static bool get usaRender => _backend != 'local';
+  static bool get usaRender => interpretarBackend(_backend);
+
+  /// Llamar al arrancar la app: si BACKEND trae un valor invalido, falla
+  /// de inmediato en lugar de esperar a la primera peticion.
+  static void validar() {
+    interpretarBackend(_backend);
+  }
+
+  /// Solo acepta 'render' o 'local'. Un valor mal escrito (por ejemplo
+  /// 'Local') no debe mandar la app a produccion sin avisar: se lanza un
+  /// error para que el desarrollador lo note.
+  @visibleForTesting
+  static bool interpretarBackend(String valor) => switch (valor) {
+        'render' => true,
+        'local' => false,
+        _ => throw ArgumentError.value(
+            valor,
+            'BACKEND',
+            'usa --dart-define=BACKEND=render o --dart-define=BACKEND=local',
+          ),
+      };
 
   /// Debe coincidir con quarkus.http.port en application.yml
   static const int _puerto = 8862;

@@ -25,4 +25,16 @@ void main() {
 
     expect(ApiConfig.urlLocal, 'http://localhost:8862/zenfi');
   });
+
+  test('BACKEND solo acepta render o local', () {
+    expect(ApiConfig.interpretarBackend('render'), isTrue);
+    expect(ApiConfig.interpretarBackend('local'), isFalse);
+  });
+
+  test('Un BACKEND mal escrito lanza error en vez de usar produccion', () {
+    for (final valor in ['Local', 'locla', 'RENDER', '']) {
+      expect(() => ApiConfig.interpretarBackend(valor), throwsArgumentError,
+          reason: 'BACKEND="$valor"');
+    }
+  });
 }

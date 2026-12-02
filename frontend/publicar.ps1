@@ -27,8 +27,15 @@ Write-Host "Compilando la version web..."
 flutter build web --release --base-href /zenfi/
 if ($LASTEXITCODE -ne 0) { throw "Fallo la compilacion web" }
 
-if (Test-Path $destino) { Remove-Item -Recurse -Force $destino }
+# Se borra la version anterior para que no queden archivos viejos. Con
+# -SoloWeb el APK no se recompila, asi que se conserva el ya publicado.
 New-Item -ItemType Directory -Force $destino | Out-Null
+Get-ChildItem $destino |
+    Where-Object { -not ($SoloWeb -and $_.Name -eq "zenfi.apk") } |
+    Remove-Item -Recurse -Force
+if ($SoloWeb -and -not (Test-Path (Join-Path $destino "zenfi.apk"))) {
+    Write-Warning "No hay zenfi.apk publicado: ejecuta .\publicar.ps1 sin -SoloWeb para generarlo"
+}
 Get-ChildItem build\web | Where-Object { $_.Name -ne "canvaskit" } |
     Copy-Item -Destination $destino -Recurse
 Write-Host "Version web copiada a $destino"

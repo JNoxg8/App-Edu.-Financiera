@@ -72,4 +72,31 @@ class PerfilServicioTest {
                 () -> servicio.crear(1L, "Ana", Moneda.COP, NivelConocimiento.BASICO));
         verify(repositorio, never()).guardar(any(Perfil.class));
     }
+
+    @Test
+    @DisplayName("HU013: actualizar guarda los datos nuevos del perfil existente")
+    void actualizar() {
+        Perfil existente = Perfil.crear(1L, "Ana", Moneda.COP, NivelConocimiento.BASICO);
+        Mockito.when(repositorio.buscarPorId(1L)).thenReturn(Optional.of(existente));
+        Mockito.when(repositorio.actualizar(any(Perfil.class)))
+                .thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        Perfil actualizado = servicio.actualizar(1L, "Ana Maria", Moneda.EUR,
+                NivelConocimiento.INTERMEDIO);
+
+        assertEquals("Ana Maria", actualizado.getNombre());
+        assertEquals(Moneda.EUR, actualizado.getMoneda());
+        assertEquals(NivelConocimiento.INTERMEDIO, actualizado.getNivel());
+        verify(repositorio, times(1)).actualizar(any(Perfil.class));
+    }
+
+    @Test
+    @DisplayName("HU013: actualizar un perfil que no existe lanza 404 y no guarda nada")
+    void actualizarInexistente() {
+        Mockito.when(repositorio.buscarPorId(1L)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNoEncontradoException.class,
+                () -> servicio.actualizar(1L, "Ana", Moneda.COP, NivelConocimiento.BASICO));
+        verify(repositorio, never()).actualizar(any(Perfil.class));
+    }
 }

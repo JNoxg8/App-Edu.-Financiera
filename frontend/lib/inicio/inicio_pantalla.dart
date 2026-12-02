@@ -27,6 +27,10 @@ class InicioPantalla extends StatefulWidget {
 }
 
 class _InicioPantallaState extends State<InicioPantalla> {
+  /// Copia del perfil que se puede reemplazar al editarlo (HU013): el
+  /// nombre del menu y la moneda de las pestanas se actualizan sin salir.
+  late Perfil _perfil = widget.perfil;
+
   /// El orden de esta lista es el mismo de los modulos en el IndexedStack.
   static const _modulos = [
     ModuloMenu(
@@ -97,7 +101,7 @@ class _InicioPantallaState extends State<InicioPantalla> {
       drawer: MenuLateral(
         modulos: _modulos,
         seleccionado: _indice,
-        nombreUsuario: widget.perfil.nombre,
+        nombreUsuario: _perfil.nombre,
         correo: Sesion.correo,
         onSeleccionar: (i) => setState(() => _indice = i),
         onCerrarSesion: _cerrarSesion,
@@ -106,13 +110,16 @@ class _InicioPantallaState extends State<InicioPantalla> {
         index: _indice,
         children: [
           // HU015: el panel principal es lo primero que se ve al entrar
-          PanelPantalla(moneda: widget.perfil.moneda),
-          ListaMovimientosPantalla(moneda: widget.perfil.moneda),
-          PresupuestoPantalla(moneda: widget.perfil.moneda),
+          PanelPantalla(moneda: _perfil.moneda),
+          ListaMovimientosPantalla(moneda: _perfil.moneda),
+          PresupuestoPantalla(moneda: _perfil.moneda),
           const ListaMetasAhorroPantalla(),
           const ListaDeudasPantalla(),
           const NotificacionesPantalla(),
-          PerfilPantalla(perfil: widget.perfil),
+          PerfilPantalla(
+            perfil: _perfil,
+            onActualizado: (perfil) => setState(() => _perfil = perfil),
+          ),
         ],
       ),
     );

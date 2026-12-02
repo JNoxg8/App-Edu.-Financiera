@@ -12,4 +12,7 @@ public interface PerfilRepositorio {
     boolean existe(Long id);
 
     Perfil guardar(Perfil perfil);
+
+    /** HU013: reemplaza nombre, moneda y nivel de un perfil ya creado. */
+    Perfil actualizar(Perfil perfil);
 }

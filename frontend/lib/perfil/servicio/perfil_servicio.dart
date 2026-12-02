@@ -59,4 +59,27 @@ class PerfilServicio {
     return Perfil.desdeJson(
         jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
   }
+
+  /// HU013: actualiza nombre, moneda y nivel del perfil ya creado.
+  Future<Perfil> actualizar({
+    required String nombre,
+    required Moneda moneda,
+    required NivelConocimiento nivel,
+  }) async {
+    final res = await _cliente
+        .put(
+          Uri.parse(_base),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'nombre': nombre.trim(),
+            'moneda': moneda.codigo,
+            'nivel': nivel.codigo,
+          }),
+        )
+        .timeout(_timeout);
+
+    verificarRespuesta(res);
+    return Perfil.desdeJson(
+        jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
+  }
 }

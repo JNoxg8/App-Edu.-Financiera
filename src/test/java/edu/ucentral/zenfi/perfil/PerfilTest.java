@@ -59,4 +59,33 @@ class PerfilTest {
         assertEquals("US$", Moneda.USD.getSimbolo());
         assertEquals("€", Moneda.EUR.getSimbolo());
     }
+
+    @Test
+    @DisplayName("HU013: modificar devuelve un perfil nuevo con el mismo id y fecha de creacion")
+    void modificarPerfil() {
+        Perfil original = Perfil.crear(1L, "Ana", Moneda.COP, NivelConocimiento.BASICO);
+
+        Perfil modificado = original.modificar("  Ana Maria ", Moneda.USD, NivelConocimiento.AVANZADO);
+
+        assertEquals(1L, modificado.getId());
+        assertEquals(original.getFechaCreacion(), modificado.getFechaCreacion());
+        assertEquals("Ana Maria", modificado.getNombre());
+        assertEquals(Moneda.USD, modificado.getMoneda());
+        assertEquals(NivelConocimiento.AVANZADO, modificado.getNivel());
+        // El original no cambia: el perfil es inmutable
+        assertEquals("Ana", original.getNombre());
+    }
+
+    @Test
+    @DisplayName("HU013: modificar aplica las mismas reglas que crear")
+    void modificarInvalido() {
+        Perfil original = Perfil.crear(1L, "Ana", Moneda.COP, NivelConocimiento.BASICO);
+
+        assertThrows(ReglaNegocioException.class,
+                () -> original.modificar(" ", Moneda.COP, NivelConocimiento.BASICO));
+        assertThrows(ReglaNegocioException.class,
+                () -> original.modificar("Ana", null, NivelConocimiento.BASICO));
+        assertThrows(ReglaNegocioException.class,
+                () -> original.modificar("Ana", Moneda.COP, null));
+    }
 }

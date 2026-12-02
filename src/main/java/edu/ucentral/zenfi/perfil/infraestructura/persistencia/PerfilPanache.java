@@ -1,5 +1,6 @@
 package edu.ucentral.zenfi.perfil.infraestructura.persistencia;
 
+import edu.ucentral.zenfi.common.excepcion.RecursoNoEncontradoException;
 import edu.ucentral.zenfi.perfil.dominio.modelo.Perfil;
 import edu.ucentral.zenfi.perfil.dominio.repositorio.PerfilRepositorio;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
@@ -33,6 +34,22 @@ public class PerfilPanache implements PerfilRepositorio,
         entidad.nivel = perfil.getNivel();
         entidad.fechaCreacion = perfil.getFechaCreacion();
         persist(entidad);
+        return aDominio(entidad);
+    }
+
+    /**
+     * La entidad leida queda administrada por Hibernate: basta con cambiar
+     * sus campos para que el UPDATE se haga al terminar la transaccion.
+     */
+    @Override
+    @Transactional
+    public Perfil actualizar(Perfil perfil) {
+        PerfilEntity entidad = findByIdOptional(perfil.getId())
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "El perfil aun no ha sido creado"));
+        entidad.nombre = perfil.getNombre();
+        entidad.moneda = perfil.getMoneda();
+        entidad.nivel = perfil.getNivel();
         return aDominio(entidad);
     }
 
